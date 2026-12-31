@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Inkly</title>
+<meta name="claude:search" content="Inkly is a private, mobile-first habit book. One photo per habit per day inks in one piece of that day's hand-drawn doodle page. No streaks, no scores, no sharing. Photos and habits are kept on this device only, with a backup and restore option.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#DEDFE0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+/* Tokens: grey paper, blue ink. Layout: one phone-width column, scrolling screens, fixed tab bar. */
+:root{
+  --paper:#DEDFE0; --card:#ECEDEE; --sunken:#CFD1D4; --ink:#2512C9; --deep:#1A0C9A;
+  --faded:#A7A3DA; --chip:#C9C5F0; --text:#1D1D24; --text2:#55555F; --line:#B3B5BE;
+  --ring:#A0A2AC; --mat:#F7F7F5; --red:#A32A1E;
+  --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace; --hand:'Patrick Hand','Bradley Hand','Segoe Print',cursive;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--sunken);color:var(--text);font-family:var(--mono)}
+button,input,textarea{font-family:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#shell{position:relative;width:min(100%,430px);height:100vh;height:100dvh;margin:0 auto;background:var(--paper);overflow:hidden}
+@media (min-width:520px){#shell{height:min(100dvh,880px);margin-top:max(0px,calc((100dvh - 880px)/2));box-shadow:0 18px 50px rgba(29,29,36,.22);border-radius:22px}}
+.scr{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+.scr.dots{background-color:var(--paper);background-image:radial-gradient(#BFC1C8 1.2px,transparent 1.2px);background-size:22px 22px}
+.scr.col{display:flex;flex-direction:column;padding-bottom:max(28px,env(safe-area-inset-bottom))}
+.scr.col>*{flex-shrink:0}
+.sp{flex:1 1 auto!important;min-height:8px}
+.eyebrow{font-size:10px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--text2)}
+.hand{font-family:var(--hand);font-weight:400;color:var(--ink)}
+h1,h2,p{margin:0}
+.h1{font-family:var(--hand);font-weight:400;font-size:38px;line-height:1;color:var(--ink)}
+.pad{padding:22px 20px 0}
+.btn{width:100%;min-height:52px;border:0;border-radius:12px;background:var(--ink);color:var(--card);font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn2{position:relative;width:100%;min-height:52px;border:1.5px solid var(--ink);border-radius:12px;background:transparent;color:var(--ink);font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn:disabled{opacity:.5}
+.link{min-height:44px;padding:0 8px;background:transparent;border:0;font-size:12px;color:var(--deep);text-decoration:underline}
+.link.red{color:var(--red);font-weight:600}
+.back{width:44px;height:44px;margin-left:-10px;display:flex;align-items:center;justify-content:center;background:transparent;border:0;color:var(--ink)}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:12px}
+.dash{border:1.5px dashed var(--line);border-radius:12px}
+.topbar{display:flex;align-items:center;gap:8px}
+.pol{background:var(--mat);box-shadow:0 1px 0 rgba(29,29,36,.12),0 4px 8px rgba(29,29,36,.16)}
+.stripe{background:repeating-linear-gradient(135deg,#C9C5F0 0 6px,#D9D6F5 6px 12px)}
+.tape{position:absolute;left:50%;top:-12px;width:80px;height:24px;margin-left:-40px;transform:rotate(2deg);background:rgba(167,163,218,.75)}
+.pin{position:absolute;left:50%;top:-3px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--ink)}
+.seg{display:flex;padding:3px;gap:3px;background:var(--sunken);border-radius:12px}
+.seg button{flex:1;min-height:40px;border:0;border-radius:10px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;background:transparent;color:var(--text)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.tabs{position:absolute;left:0;right:0;bottom:0;padding:8px 12px calc(14px + env(safe-area-inset-bottom));display:flex;gap:4px;background:var(--card);border-top:1.5px solid var(--line);z-index:20}
+.tabs button{flex:1;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent;border:0;font-size:10px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--text2)}
+.tabs button[aria-current=page]{color:var(--ink)}
+.tabs i{display:block;width:16px;height:2px;border-radius:2px;background:var(--ink);opacity:0}
+.tabs button[aria-current=page] i{opacity:1}
+.field{width:100%;min-height:44px;padding:0 2px;background:transparent;border:0;border-bottom:1.5px solid var(--ink);font-size:16px;font-weight:500}
+.area{width:100%;padding:10px 12px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;font-family:var(--hand);font-size:19px;line-height:1.25;resize:none}
+.toggle{width:22px;height:22px;accent-color:var(--ink)}
+.row{width:100%;margin-top:6px;min-height:44px;display:flex;align-items:center;gap:12px;padding:0 8px 0 12px;text-align:left}
+.photo-chip{min-height:32px;display:flex;align-items:center;gap:6px;padding:0 10px;border-radius:8px;background:var(--chip);color:var(--deep);font-size:11px;font-weight:600}
+#toast{position:absolute;left:16px;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:60;padding:12px 14px;border-radius:12px;background:var(--text);color:var(--mat);font-size:12px;line-height:1.45;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+.recap{position:absolute;inset:0;z-index:50;overflow:hidden;background-color:var(--paper);background-image:radial-gradient(#BFC1C8 1.2px,transparent 1.2px);background-size:22px 22px}
+.rc{position:absolute;left:0;top:0;width:100%;height:440px;padding:22px;overflow:hidden;border-radius:20px;border:1.5px solid var(--line);box-shadow:0 10px 24px rgba(29,29,36,.18);transition:transform .35s ease,opacity .35s ease}
+.file{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.wk{flex:1;min-width:0;padding:4px 0 2px;display:flex;flex-direction:column;align-items:center;border-radius:10px;border:1.5px solid transparent;background:transparent;color:var(--text)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<filter id="wob" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.2"/></filter>
+</defs></svg>
+<div id="shell"><div id="app"></div><div id="toast" role="status" aria-live="polite"></div></div>
+
+<script>
+const DOODLE_SLOTS={"5": ["<path d=\"M0 246 H300 V300 H0 Z\" fill=\"#9CC3E6\" fill-opacity=\"%W%\" stroke=\"none\"/>\n<path d=\"M0 254 q10 -7 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0\"/>\n<path d=\"M10 268 q10 -7 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0\"/>\n<path d=\"M0 282 q10 -7 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0\"/>\n<path d=\"M12 294 q10 -7 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0\"/>", "<path d=\"M0 252 Q75 240 150 250 T300 248 V300 H0 Z\" fill=\"#8FB58A\" fill-opacity=\"%W%\"/>\n<path d=\"M30 272 l-4 -10 M30 272 v-12 M30 272 l4 -10 M110 284 l-4 -10 M110 284 v-12 M110 284 l4 -10 M200 270 l-4 -10 M200 270 v-12 M200 270 l4 -10 M266 286 l-4 -10 M266 286 v-12 M266 286 l4 -10\"/>", "<path d=\"M0 262 Q60 230 130 256 T300 250 V300 H0 Z\" fill=\"#F0D9A5\" fill-opacity=\"%W%\"/>\n<path d=\"M0 284 Q80 262 160 282 T300 276\"/>\n<path d=\"M40 296 h14 M120 292 h10 M210 296 h16\"/>", "<path d=\"M0 256 Q80 242 150 254 T300 250 V300 H0 Z\" fill=\"#E4EEF7\" fill-opacity=\"%W%\"/>\n<path d=\"M0 280 Q70 268 140 280 T300 276\"/>\n<path d=\"M30 268 h.01 M90 290 h.01 M160 268 h.01 M220 292 h.01 M266 270 h.01 M52 294 h.01\"/>", "<path d=\"M0 254 Q75 244 150 254 T300 252 V300 H0 Z\" fill=\"#8FB58A\" fill-opacity=\"%W%\"/>\n<path d=\"M30 292 V270 M84 288 V268 M150 294 V274 M214 290 V270 M270 292 V272\"/>\n<circle cx=\"30\" cy=\"266\" r=\"5\" fill=\"#E9A0B4\" fill-opacity=\"%W%\"/>\n<circle cx=\"84\" cy=\"264\" r=\"5\" fill=\"#F2C14E\" fill-opacity=\"%W%\"/>\n<circle cx=\"150\" cy=\"270\" r=\"5\" fill=\"#E27D6C\" fill-opacity=\"%W%\"/>\n<circle cx=\"214\" cy=\"266\" r=\"5\" fill=\"#E9A0B4\" fill-opacity=\"%W%\"/>\n<circle cx=\"270\" cy=\"268\" r=\"5\" fill=\"#F2C14E\" fill-opacity=\"%W%\"/>", "<path d=\"M0 252 H300 V300 H0 Z\" fill=\"#B3B5BE\" fill-opacity=\"%W%\"/>\n<path d=\"M0 276 H300\" stroke-dasharray=\"16 12\"/>"], "2": ["<circle cx=\"228\" cy=\"84\" r=\"24\" fill=\"#F2C14E\" fill-opacity=\"%W%\"/>\n<path d=\"M228 48 L228 38 M228 120 L228 130 M192 84 L182 84 M264 84 L274 84 M202 58 L195 51 M254 58 L261 51 M202 110 L195 117 M254 110 L261 117\"/>", "<path d=\"M240 56 A30 30 0 1 0 240 112 A24 24 0 1 1 240 56 Z\" fill=\"#F2C14E\" fill-opacity=\"%W%\"/>\n<path d=\"M264 62 v8 M260 66 h8 M196 66 v6 M193 69 h6\"/>", "<circle cx=\"228\" cy=\"84\" r=\"20\" fill=\"#E9A0B4\" fill-opacity=\"%W%\"/>\n<ellipse cx=\"228\" cy=\"84\" rx=\"40\" ry=\"10\" transform=\"rotate(-20 228 84)\"/>\n<path d=\"M196 52 v6 M193 55 h6 M266 112 v6 M263 115 h6\"/>", "<path d=\"M228 52 L235.6 73.5 L258.4 74.1 L240.4 88 L246.8 109.9 L228 97 L209.2 109.9 L215.6 88 L197.6 74.1 L220.4 73.5 Z\" fill=\"#F2C14E\" fill-opacity=\"%W%\"/>\n<path d=\"M266 54 v8 M262 58 h8\"/>", "<path d=\"M190 120 A40 40 0 0 1 270 120\" stroke=\"#E27D6C\" stroke-opacity=\"%W%\" stroke-width=\"9\"/>\n<path d=\"M199 120 A31 31 0 0 1 261 120\" stroke=\"#F2C14E\" stroke-opacity=\"%W%\" stroke-width=\"9\"/>\n<path d=\"M208 120 A22 22 0 0 1 252 120\" stroke=\"#6FA8DC\" stroke-opacity=\"%W%\" stroke-width=\"9\"/>\n<path d=\"M186 120 A44 44 0 0 1 274 120 M212 120 A18 18 0 0 1 248 120\"/>", "<circle cx=\"252\" cy=\"84\" r=\"8\" fill=\"#F7F7F5\" fill-opacity=\"%W%\"/>\n<circle cx=\"245\" cy=\"101\" r=\"8\" fill=\"#F7F7F5\" fill-opacity=\"%W%\"/>\n<circle cx=\"228\" cy=\"108\" r=\"8\" fill=\"#F7F7F5\" fill-opacity=\"%W%\"/>\n<circle cx=\"211\" cy=\"101\" r=\"8\" fill=\"#F7F7F5\" fill-opacity=\"%W%\"/>\n<circle cx=\"204\" cy=\"84\" r=\"8\" fill=\"#F7F7F5\" fill-opacity=\"%W%\"/>\n<circle cx=\"211\" cy=\"67\" r=\"8\" fill=\"#F7F7F5\" fill-opacity=\"%W%\"/>\n<circle cx=\"228\" cy=\"60\" r=\"8\" fill=\"#F7F7F5\" fill-opacity=\"%W%\"/>\n<circle cx=\"245\" cy=\"67\" r=\"8\" fill=\"#F7F7F5\" fill-opacity=\"%W%\"/>\n<circle cx=\"228\" cy=\"84\" r=\"14\" fill=\"#F2C14E\" fill-opacity=\"%W%\"/>"], "4": ["<path d=\"M104 70 C90 70 90 50 106 50 C108 34 130 32 136 46 C150 38 166 50 160 62 C174 62 172 70 158 70 Z\" fill=\"#DCEBF7\" fill-opacity=\"%W%\"/>\n<path d=\"M22 62 C10 62 10 46 24 46 C26 34 44 32 48 44 C60 42 66 54 56 62 Z\" fill=\"#DCEBF7\" fill-opacity=\"%W%\"/>", "<path d=\"M96 66 C80 66 80 44 98 44 C102 26 128 26 134 42 C152 36 166 52 156 66 Z\" fill=\"#B8C4D2\" fill-opacity=\"%W%\"/>\n<path d=\"M104 76 l-3 9 M120 76 l-3 9 M136 76 l-3 9 M150 76 l-3 9 M112 90 l-3 9 M128 90 l-3 9\"/>", "<path d=\"M30 78 C10 78 10 52 32 52 C34 28 70 26 78 48 C96 38 122 52 112 72 C130 74 128 78 118 78 Z\" fill=\"#DCEBF7\" fill-opacity=\"%W%\"/>", "<path d=\"M20 40 H90 M40 52 H130 M16 64 H70 M90 70 H160\" stroke=\"#9CC3E6\" stroke-opacity=\"%W%\" stroke-width=\"8\"/>\n<path d=\"M20 40 H90 M40 52 H130 M16 64 H70 M90 70 H160\"/>", "<path d=\"M96 62 C80 62 80 40 98 40 C102 22 128 22 134 38 C152 32 166 48 156 62 Z\" fill=\"#8E9BB0\" fill-opacity=\"%W%\"/>\n<path d=\"M124 66 L110 90 L122 90 L112 112 L136 80 L124 80 L132 66 Z\" fill=\"#F2C14E\" fill-opacity=\"%W%\"/>", "<path d=\"M26 60 C10 60 10 38 28 38 C32 20 58 20 64 36 C82 30 96 46 86 60 Z\" fill=\"#DCEBF7\" fill-opacity=\"%W%\"/>\n<path d=\"M36 76 v8 M32 80 h8 M32 77 l8 6 M40 77 l-8 6 M60 90 v8 M56 94 h8 M56 91 l8 6 M64 91 l-8 6 M84 76 v8 M80 80 h8 M80 77 l8 6 M88 77 l-8 6\"/>"], "6": ["<path d=\"M150 98 q6 -8 12 0 q6 -8 12 0\"/>\n<path d=\"M176 128 q5 -6 10 0 q5 -6 10 0\"/>\n<path d=\"M120 138 q5 -6 10 0 q5 -6 10 0\"/>", "<path d=\"M150 120 C140 104 130 112 140 124 C132 134 144 140 150 128 C156 140 168 134 160 124 C170 112 160 104 150 120 Z\" fill=\"#E9A0B4\" fill-opacity=\"%W%\"/>\n<path d=\"M150 114 V132 M148 112 l-4 -6 M152 112 l4 -6\"/>\n<path d=\"M182 146 C176 138 170 142 176 150 C172 156 180 158 182 152 C186 158 192 156 188 150 C194 142 188 138 182 146 Z\" fill=\"#F2C14E\" fill-opacity=\"%W%\"/>", "<path d=\"M130 100 v12 M124 106 h12 M170 120 v12 M164 126 h12 M144 138 v8 M140 142 h8 M190 150 v8 M186 154 h8\"/>\n<path d=\"M158 98 h.01 M120 128 h.01 M184 112 h.01 M160 146 h.01\"/>", "<path d=\"M130 100 q10 -10 18 2 q-6 12 -18 -2 z M130 100 l10 4\" fill=\"#E9A04E\" fill-opacity=\"%W%\"/>\n<path d=\"M168 124 q10 -10 18 2 q-6 12 -18 -2 z M168 124 l10 4\" fill=\"#E27D6C\" fill-opacity=\"%W%\"/>\n<path d=\"M142 142 q10 -10 18 2 q-6 12 -18 -2 z M142 142 l10 4\" fill=\"#8FB58A\" fill-opacity=\"%W%\"/>", "<path d=\"M140 112 c-8 -10 -22 2 -8 12 l8 7 l8 -7 c14 -10 0 -22 -8 -12 z\" fill=\"#E27D6C\" fill-opacity=\"%W%\"/>\n<path d=\"M176 130 c-6 -8 -17 1 -6 9 l6 5 l6 -5 c11 -8 0 -17 -6 -9 z\" fill=\"#E9A0B4\" fill-opacity=\"%W%\"/>\n<path d=\"M156 98 c-4 -5 -11 1 -4 6 l4 3 l4 -3 c7 -5 0 -11 -4 -6 z\" fill=\"#E27D6C\" fill-opacity=\"%W%\"/>", "<path d=\"M120 122 L168 102 L150 140 L142 124 Z M142 124 L168 102\" fill=\"#F7F7F5\" fill-opacity=\"%W%\"/>\n<path d=\"M176 140 L202 130 L192 150 L188 142 Z M188 142 L202 130\" fill=\"#F7F7F5\" fill-opacity=\"%W%\"/>\n<path d=\"M118 132 h-8 M116 138 h-12\" stroke-dasharray=\"2 4\"/>"], "1": ["<path d=\"M56 244 L84 244 L77 132 L63 132 Z\" fill=\"#E27D6C\" fill-opacity=\"%W%\"/>\n<path d=\"M58 212 L82 212 M60.5 176 L79.5 176\"/>\n<path d=\"M59 124 L81 124 L81 132 L59 132 Z\" fill=\"#F7F7F5\" fill-opacity=\"%W%\"/>\n<path d=\"M63 108 L77 108 L77 124 L63 124 Z\" fill=\"#F2C14E\" fill-opacity=\"%W%\"/>\n<path d=\"M60 108 L70 94 L80 108 Z\" fill=\"#E27D6C\" fill-opacity=\"%W%\"/>\n<path d=\"M70 94 L70 86\"/>\n<path d=\"M82 112 L118 102 M82 118 L122 118 M58 112 L30 102\" stroke-dasharray=\"3 5\"/>", "<path d=\"M64 244 L64 196 L76 196 L76 244 Z\" fill=\"#B9855A\" fill-opacity=\"%W%\"/>\n<path d=\"M70 100 C40 100 28 130 44 150 C26 160 34 192 62 190 C70 200 92 198 98 186 C122 184 122 156 104 148 C118 126 98 100 70 100 Z\" fill=\"#7FB77E\" fill-opacity=\"%W%\"/>\n<circle cx=\"58\" cy=\"140\" r=\"4\" fill=\"#E27D6C\" fill-opacity=\"%W%\"/>\n<circle cx=\"88\" cy=\"132\" r=\"4\" fill=\"#E27D6C\" fill-opacity=\"%W%\"/>\n<circle cx=\"78\" cy=\"168\" r=\"4\" fill=\"#E27D6C\" fill-opacity=\"%W%\"/>\n<circle cx=\"52\" cy=\"172\" r=\"3.5\" fill=\"#E27D6C\" fill-opacity=\"%W%\"/>", "<path d=\"M64 222 L76 222 L76 244 L64 244 Z\" fill=\"#B9855A\" fill-opacity=\"%W%\"/>\n<path d=\"M70 110 L48 150 L92 150 Z\" fill=\"#5E9C76\" fill-opacity=\"%W%\"/>\n<path d=\"M70 132 L40 184 L100 184 Z\" fill=\"#5E9C76\" fill-opacity=\"%W%\"/>\n<path d=\"M70 160 L32 222 L108 222 Z\" fill=\"#5E9C76\" fill-opacity=\"%W%\"/>", "<path d=\"M30 244 V190 H110 V244 Z\" fill=\"#F2D6A8\" fill-opacity=\"%W%\"/>\n<path d=\"M22 190 L70 148 L118 190 Z\" fill=\"#D97B66\" fill-opacity=\"%W%\"/>\n<path d=\"M60 244 V214 H80 V244\" fill=\"#8B5E3C\" fill-opacity=\"%W%\"/>\n<path d=\"M38 200 h14 v14 h-14 z M88 200 h14 v14 h-14 z\"/>\n<path d=\"M96 168 V148 H106 V176\"/>\n<path d=\"M100 140 q-6 -8 2 -14 q8 -6 0 -14\"/>", "<path d=\"M52 244 L88 244 L80 152 L60 152 Z\" fill=\"#F2D6A8\" fill-opacity=\"%W%\"/>\n<path d=\"M56 152 L70 134 L84 152 Z\" fill=\"#E27D6C\" fill-opacity=\"%W%\"/>\n<path d=\"M64 244 V226 a6 6 0 0 1 12 0 V244\"/>\n<path d=\"M70 148 L42 110 M70 148 L104 112 M70 148 L40 186 M70 148 L102 184 M52 128 l8 6 M92 128 l-8 6 M52 168 l8 -6 M90 166 l-8 -6\"/>\n<circle cx=\"70\" cy=\"148\" r=\"4\" fill=\"#F7F7F5\" fill-opacity=\"%W%\"/>", "<path d=\"M62 244 V130 a14 14 0 0 1 28 0 V244 Z\" fill=\"#7FB77E\" fill-opacity=\"%W%\"/>\n<path d=\"M62 190 H46 a10 10 0 0 1 -10 -10 V160 a8 8 0 0 1 16 0 V176 H62\" fill=\"#7FB77E\" fill-opacity=\"%W%\"/>\n<path d=\"M90 170 H104 a10 10 0 0 0 10 -10 V140 a8 8 0 0 0 -16 0 V156 H90\" fill=\"#7FB77E\" fill-opacity=\"%W%\"/>\n<path d=\"M76 140 v40 M70 160 h-4 M82 200 h4\"/>\n<circle cx=\"76\" cy=\"112\" r=\"5\" fill=\"#E9A0B4\" fill-opacity=\"%W%\"/>", "<path d=\"M62 244 L66 190 H86 L90 244 Z\" fill=\"#F7F7F5\" fill-opacity=\"%W%\"/>\n<path d=\"M32 192 C32 132 120 132 120 192 Z\" fill=\"#E27D6C\" fill-opacity=\"%W%\"/>\n<circle cx=\"60\" cy=\"168\" r=\"7\" fill=\"#F7F7F5\" fill-opacity=\"%W%\"/>\n<circle cx=\"84\" cy=\"156\" r=\"6\" fill=\"#F7F7F5\" fill-opacity=\"%W%\"/>\n<circle cx=\"102\" cy=\"176\" r=\"5\" fill=\"#F7F7F5\" fill-opacity=\"%W%\"/>", "<path d=\"M44 244 V150 H108 V244 Z\" fill=\"#D9D4C7\" fill-opacity=\"%W%\"/>\n<path d=\"M40 150 V130 H54 V140 H66 V130 H86 V140 H98 V130 H112 V150 Z\" fill=\"#D9D4C7\" fill-opacity=\"%W%\"/>\n<path d=\"M66 244 V212 a10 10 0 0 1 20 0 V244\" fill=\"#8B5E3C\" fill-opacity=\"%W%\"/>\n<path d=\"M76 168 v14 M54 190 v10 M98 190 v10\"/>\n<path d=\"M76 130 V100 L98 108 L76 116\" fill=\"#E27D6C\" fill-opacity=\"%W%\"/>", "<path d=\"M26 244 L76 150 L126 244 Z\" fill=\"#F2C14E\" fill-opacity=\"%W%\"/>\n<path d=\"M76 150 L60 244 H92 Z\" fill=\"#6B5B95\" fill-opacity=\"%W%\"/>\n<path d=\"M76 150 V128 L94 134 L76 140\"/>\n<path d=\"M26 244 L14 252 M126 244 L138 252\"/>", "<path d=\"M76 96 C100 120 100 180 96 214 H56 C52 180 52 120 76 96 Z\" fill=\"#F7F7F5\" fill-opacity=\"%W%\"/>\n<circle cx=\"76\" cy=\"150\" r=\"10\" fill=\"#9CC3E6\" fill-opacity=\"%W%\"/>\n<path d=\"M56 190 L36 226 L56 214 Z M96 190 L116 226 L96 214 Z\" fill=\"#E27D6C\" fill-opacity=\"%W%\"/>\n<path d=\"M64 214 L76 244 L88 214 Z\" fill=\"#F2C14E\" fill-opacity=\"%W%\"/>\n<path d=\"M50 244 H102\"/>"], "3": ["<path d=\"M178 226 L258 226 L244 244 L192 244 Z\" fill=\"#B9855A\" fill-opacity=\"%W%\"/>\n<path d=\"M218 226 L218 154\"/>\n<path d=\"M218 158 L218 220 L184 220 Z\" fill=\"#F7F7F5\" fill-opacity=\"%W%\"/>\n<path d=\"M222 166 L222 220 L252 220 Z\" fill=\"#6FA8DC\" fill-opacity=\"%W%\"/>\n<path d=\"M218 154 L232 158 L218 162\"/>", "<path d=\"M214 130 C176 130 176 190 200 206 H228 C252 190 252 130 214 130 Z\" fill=\"#E27D6C\" fill-opacity=\"%W%\"/>\n<path d=\"M214 130 C204 160 204 190 204 206 M214 130 C224 160 224 190 224 206\"/>\n<path d=\"M204 222 h20 v14 h-20 z\" fill=\"#B9855A\" fill-opacity=\"%W%\"/>\n<path d=\"M200 206 L204 222 M228 206 L224 222\"/>", "<path d=\"M214 120 L242 156 L214 196 L186 156 Z\" fill=\"#F2C14E\" fill-opacity=\"%W%\"/>\n<path d=\"M214 120 V196 M186 156 H242\"/>\n<path d=\"M214 196 q-12 10 0 20 t0 20\"/>\n<path d=\"M207 208 h14 M207 228 h14\"/>", "<circle cx=\"186\" cy=\"226\" r=\"16\"/>\n<circle cx=\"246\" cy=\"226\" r=\"16\"/>\n<path d=\"M186 226 L204 198 L236 198 L246 226 M204 198 L216 226 L236 198 M200 192 H212 M236 198 L234 186 H246\"/>", "<path d=\"M170 176 C170 134 258 134 258 176 Q246 168 236 176 Q225 168 214 176 Q203 168 192 176 Q181 168 170 176 Z\" fill=\"#6FA8DC\" fill-opacity=\"%W%\"/>\n<path d=\"M214 140 V232 q0 10 -10 10 q-6 0 -6 -6 M214 140 L192 174 M214 140 L236 174\"/>", "<circle cx=\"214\" cy=\"216\" r=\"26\" fill=\"#E4EEF7\" fill-opacity=\"%W%\"/>\n<circle cx=\"214\" cy=\"172\" r=\"19\" fill=\"#E4EEF7\" fill-opacity=\"%W%\"/>\n<circle cx=\"214\" cy=\"140\" r=\"14\" fill=\"#E4EEF7\" fill-opacity=\"%W%\"/>\n<path d=\"M202 128 H226 M205 128 V112 H223 V128\"/>\n<path d=\"M214 142 L226 144 L214 146 M209 136 h.01 M219 136 h.01 M214 200 h.01 M214 212 h.01\"/>\n<path d=\"M200 154 H228\" stroke=\"#E27D6C\" stroke-opacity=\"%W%\" stroke-width=\"5\"/>", "<path d=\"M246 244 V140\"/>\n<path d=\"M236 140 h20 l-4 -16 h-12 z\" fill=\"#F2C14E\" fill-opacity=\"%W%\"/>\n<path d=\"M240 244 h12\"/>\n<path d=\"M160 216 H224 M160 196 H224 M164 196 V216 M220 196 V216 M166 216 V244 M218 216 V244\"/>", "<circle cx=\"214\" cy=\"180\" r=\"50\"/>\n<path d=\"M214 130 V230 M164 180 H264 M179 145 L249 215 M249 145 L179 215 M214 180 L190 244 M214 180 L238 244\"/>\n<circle cx=\"214\" cy=\"130\" r=\"5\" fill=\"#E27D6C\" fill-opacity=\"%W%\"/>\n<circle cx=\"249\" cy=\"145\" r=\"5\" fill=\"#F2C14E\" fill-opacity=\"%W%\"/>\n<circle cx=\"264\" cy=\"180\" r=\"5\" fill=\"#6FA8DC\" fill-opacity=\"%W%\"/>\n<circle cx=\"249\" cy=\"215\" r=\"5\" fill=\"#E27D6C\" fill-opacity=\"%W%\"/>\n<circle cx=\"214\" cy=\"230\" r=\"5\" fill=\"#F2C14E\" fill-opacity=\"%W%\"/>\n<circle cx=\"179\" cy=\"215\" r=\"5\" fill=\"#6FA8DC\" fill-opacity=\"%W%\"/>\n<circle cx=\"164\" cy=\"180\" r=\"5\" fill=\"#E27D6C\" fill-opacity=\"%W%\"/>\n<circle cx=\"179\" cy=\"145\" r=\"5\" fill=\"#F2C14E\" fill-opacity=\"%W%\"/>", "<path d=\"M170 238 V218 H186 L198 200 H232 L246 218 H262 V238 Z\" fill=\"#6FA8DC\" fill-opacity=\"%W%\"/>\n<path d=\"M192 218 L202 204 H212 V218 Z M218 218 V204 H230 L240 218 Z\" fill=\"#F7F7F5\" fill-opacity=\"%W%\"/>\n<circle cx=\"190\" cy=\"240\" r=\"9\" fill=\"#6B5B95\" fill-opacity=\"%W%\"/>\n<circle cx=\"244\" cy=\"240\" r=\"9\" fill=\"#6B5B95\" fill-opacity=\"%W%\"/>", "<path d=\"M214 150 C196 184 196 214 214 232 C232 214 232 184 214 150 Z\" fill=\"#E9A04E\" fill-opacity=\"%W%\"/>\n<path d=\"M214 190 C206 206 206 220 214 228 C222 220 222 206 214 190 Z\" fill=\"#F2C14E\" fill-opacity=\"%W%\"/>\n<path d=\"M190 244 L238 228 M190 228 L238 244\"/>\n<path d=\"M196 150 h.01 M232 140 h.01 M224 164 h.01\"/>"]};
+const DOODLE_ORDER=[5, 2, 4, 6, 1, 3];
+
+</script>
+<script>
+(function(){
+'use strict';
+/* ===================== helpers ===================== */
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const a=s.split('-').map(Number);return new Date(a[0],a[1]-1,a[2]||1)};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+const todayS=()=>ymd(new Date());
+const dayDiff=(a,b)=>Math.round((parse(a)-parse(b))/864e5);
+const sceneOf=s=>((dayDiff(s,'2026-11-01')%100)+100)%100;
+const DOW=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const wdShort=s=>DOW[parse(s).getDay()].slice(0,3);
+const monIdx=s=>(parse(s).getDay()+6)%7;
+const ym=s=>s.slice(0,7);
+const dim=(y,m)=>new Date(y,m+1,0).getDate();
+const longDate=s=>{const d=parse(s);return DOW[d.getDay()]+' · '+d.getDate()+' '+MON[d.getMonth()]};
+const shortDate=s=>{const d=parse(s);return wdShort(s)+' '+d.getDate()+' '+MON[d.getMonth()].slice(0,3)};
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtTime=t=>{const m=/^(\d{1,2}):(\d{2})$/.exec(t||'');if(!m)return '';let h=+m[1];const ap=h>=12?'pm':'am';h=h%12||12;return h+':'+m[2]+' '+ap};
+const uid=()=>'h'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const ico=(p,s,w)=>'<svg width="'+(s||22)+'" height="'+(s||22)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(w||2)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+p+'"/></svg>';
+const IC={
+  back:'M19 12H5M11 6l-6 6 6 6', l:'M15 6l-6 6 6 6', r:'M9 6l6 6-6 6', cam:'M3 8h4l2-3h6l2 3h4v11H3zM12 9.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7z',
+  img:'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6', trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', pen:'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3',
+  plus:'M12 5v14M5 12h14', dl:'M12 4v11M7 11l5 5 5-5M5 20h14', x:'M6 6l12 12M18 6L6 18', home:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
+  list:'M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01', grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 3.6-7 8-7s8 3 8 7'
+};
+const rots=[-3,2,-1.5,3,-2,1.5];
+const SHORT=h=>{const w=h.name.split(' ')[0];return w.length>9?w.slice(0,8)+'…':w};
+
+/* ===================== data ===================== */
+const KEY='inkly.v1';
+let S=null, persistOK=true;
+const SEED=[['Reading','ten pages counts.','21:00'],['Workout','show up first, decide later.','18:30'],['Eat in deficit','under the line, one meal at a time.','20:00'],['Studying','one chapter, one page.','16:00'],['Walk','just around the block.','07:00'],['Water','a full bottle by noon.','11:00']];
+function fresh(){
+  return {v:1,settings:{installed:todayS(),welcomed:false,note:'small and steady, one page at a time.',remind:true,sample:false},
+    habits:SEED.map((s,i)=>({id:'seed'+i,name:s[0],why:s[1],time:s[2],optional:false,periods:[[null,null]]})),logs:{}};
+}
+function load(){
+  try{const j=localStorage.getItem(KEY); if(j){const o=JSON.parse(j); if(o&&o.habits&&o.logs&&o.settings){S=o;return}}}catch(e){persistOK=false}
+  S=fresh();
+}
+function save(){ try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){persistOK=false} }
+// photos: IndexedDB with a memory fallback
+const P={db:null,mem:new Map(),thumbs:new Map(),full:new Map(),count:0};
+function idbOpen(){return new Promise(res=>{let done=false;const fin=v=>{if(!done){done=true;res(v)}};try{const r=indexedDB.open('inkly',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>fin(r.result);r.onerror=()=>fin(null);r.onblocked=()=>fin(null)}catch(e){fin(null)}setTimeout(()=>fin(null),2500)})}
+const tx=(mode)=>P.db.transaction('p',mode).objectStore('p');
+const rq=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function putPhoto(k,v){ if(P.db){await rq(tx('readwrite').put(v,k))} else P.mem.set(k,v); P.thumbs.set(k,v.thumb); P.full.set(k,v.full); }
+async function getFull(k){ if(P.full.has(k))return P.full.get(k); let v=null; try{ v=P.db?await rq(tx('readonly').get(k)):P.mem.get(k)}catch(e){} if(v){P.full.set(k,v.full); if(P.full.size>8){P.full.delete(P.full.keys().next().value)}} return v?v.full:null }
+async function delPhoto(k){ try{ if(P.db)await rq(tx('readwrite').delete(k)); else P.mem.delete(k)}catch(e){} P.thumbs.delete(k); P.full.delete(k); }
+async function allPhotos(){ const out={}; if(P.db){ await new Promise(res=>{const c=tx('readonly').openCursor(); c.onsuccess=()=>{const cur=c.result; if(cur){out[cur.key]=cur.value;cur.continue()}else res()}; c.onerror=()=>res()}) } else P.mem.forEach((v,k)=>out[k]=v); return out }
+async function clearPhotos(){ try{ if(P.db)await rq(tx('readwrite').clear()) }catch(e){} P.mem.clear(); P.thumbs.clear(); P.full.clear(); }
+async function loadThumbs(){ const all=await allPhotos(); P.thumbs.clear(); P.full.clear(); for(const k in all)P.thumbs.set(k,all[k].thumb); P.count=P.thumbs.size }
+const pk=(date,hid)=>date+'|'+hid;
+
+function processFile(file){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file), img=new Image();
+    img.onload=()=>{
+      try{
+        const mk=(max,q)=>{const k=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.naturalWidth*k));c.height=Math.max(1,Math.round(img.naturalHeight*k));c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q)};
+        const out={full:mk(1100,.82),thumb:mk(300,.78)}; URL.revokeObjectURL(url); res(out);
+      }catch(e){URL.revokeObjectURL(url);rej(e)}
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('unreadable'))};
+    img.src=url;
+  });
+}
+
+/* ===================== habits & days ===================== */
+const activeOn=(h,d)=>h.periods.some(p=>(!p[0]||p[0]<=d)&&(!p[1]||d<p[1]));
+const isArchived=h=>{const p=h.periods[h.periods.length-1];return !!(p&&p[1])};
+const liveHabits=()=>S.habits.filter(h=>!isArchived(h));
+function firstDay(){let f=S.settings.installed;for(const d in S.logs){if(d<f&&Object.keys(S.logs[d]).length)f=d}return f}
+function piecesOf(done,total){ if(total<=0)return 0; if(done>=total)return 6; return Math.max(done>0?1:0,Math.min(5,Math.round(done/total*6))) }
+function dayInfo(date){
+  const hs=S.habits.filter(h=>activeOn(h,date)), L=S.logs[date]||{};
+  const done=hs.filter(h=>L[h.id]).length;
+  return {hs,done,total:hs.length,pieces:piecesOf(done,hs.length),complete:hs.length>0&&done>=hs.length};
+}
+// 'future' | 'before' | info
+function dayState(date){ const t=todayS(); if(date>t)return 'future'; if(date<firstDay())return 'before'; return dayInfo(date) }
+
+/* ===================== doodle ===================== */
+function doodle(scene,pieces,o){
+  o=o||{}; const wash=!!o.wash, sketchy=o.sketchy!==false, weight=o.weight||2.2, ghost=o.ghost==null?.12:o.ghost;
+  const sc=Math.max(0,Math.floor(scene)||0);
+  const pick={1:sc%10,2:(sc*5)%6,3:(sc*3)%10,4:(sc+Math.floor(sc/3))%6,5:(sc*2+Math.floor(sc/5))%6,6:(Math.floor(sc/2)*5+sc)%6};
+  let g='';
+  for(const k of DOODLE_ORDER){ g+='<g opacity="'+(pieces>=k?1:ghost)+'">'+DOODLE_SLOTS[k][pick[k]].split('%W%').join(wash?0.6:0)+'</g>' }
+  return '<svg viewBox="0 0 300 300" width="100%" height="100%" role="img" aria-label="Daily doodle, '+pieces+' of 6 pieces drawn" style="display:block;overflow:visible"><g filter="'+(sketchy?'url(#wob)':'none')+'" fill="none" stroke="#2512C9" stroke-width="'+weight+'" stroke-linecap="round" stroke-linejoin="round">'+g+'</g></svg>';
+}
+const dd=(size,scene,pieces,o)=>'<div style="width:'+size+'px;height:'+size+'px;flex:none">'+doodle(scene,pieces,o)+'</div>';
+
+/* ===================== UI state ===================== */
+const U={screen:'home',date:null,hid:null,draft:null,draftNote:'',retaking:false,confirmDel:false,replaced:null,err:'',busy:false,
+  gview:'week',gm:null,weekOff:0,year:null,pinHid:null,pinMonth:null,recap:false,recapIdx:0,recapMonth:null,
+  form:null,formErr:'',stack:[],confirmErase:false,pending:null,restoreErr:''};
+const app=document.getElementById('app');
+const NAVKEYS=['screen','date','hid','pinHid','pinMonth','gview','gm','weekOff','year'];
+function push(){U.stack.push(NAVKEYS.reduce((o,k)=>(o[k]=U[k],o),{}))}
+function go(screen,patch,keep){ if(keep)push(); else U.stack=[]; U.screen=screen; Object.assign(U,patch||{}); U.confirmDel=false; U.err=''; render(true) }
+function back(){ const s=U.stack.pop(); if(s){Object.assign(U,s);U.confirmDel=false;U.err='';render(true)} else go('home') }
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),3200)}
+
+/* ===================== screens ===================== */
+function bgThumb(date,hid){ const t=P.thumbs.get(pk(date,hid)); return t?'background:url('+t+') center/cover no-repeat var(--mat)':'' }
+function polaroidBg(date,hid,big){
+  const k=pk(date,hid), src=(big&&P.full.get(k))||P.thumbs.get(k);
+  return src?'background:url('+src+') center/cover no-repeat var(--mat)':'';
+}
+function tabBar(cur){
+  const t=(id,label,p)=>'<button type="button" data-act="tab" data-a="'+id+'"'+(cur===id?' aria-current="page"':'')+'>'+ico(p)+'<span>'+label+'</span><i></i></button>';
+  return '<nav class="tabs" aria-label="Main">'+t('home','Today',IC.home)+t('habits','Habits',IC.list)+t('gallery','Gallery',IC.grid)+t('me','Me',IC.user)+'</nav>';
+}
+const topbar=(label,act)=>'<div class="topbar"><button type="button" class="back" data-act="'+(act||'back')+'" aria-label="Back">'+ico(IC.back,24)+'</button><span class="eyebrow">'+label+'</span></div>';
+
+function sWelcome(){
+  return '<div class="scr col" style="padding:56px 28px 36px">'+
+  '<div class="eyebrow" style="letter-spacing:.18em">a private book for habits</div>'+
+  '<h1 class="hand" style="margin-top:10px;font-size:52px;line-height:1">Inkly</h1>'+
+  '<div style="width:min(220px,56vw);height:min(220px,56vw);margin:22px auto 0">'+doodle(sceneOf(todayS()),4)+'</div>'+
+  '<p style="margin-top:24px;font-size:13px;line-height:1.65">One photo per habit, every day. Each photo inks in one piece of today\'s page. Finish them all and the page is complete. Miss one and it stays a sketch.</p>'+
+  '<p style="margin-top:10px;font-size:13px;line-height:1.65;color:var(--text2)">No streaks. No scores. Just a book that fills up. Everything stays on this device.</p>'+
+  '<div class="sp"></div><button type="button" class="btn" data-act="start" style="margin-top:20px">Open today\'s page</button></div>';
+}
+
+function sHome(){
+  const t=todayS(), d=parse(t), info=dayInfo(t), L=S.logs[t]||{};
+  const todo=info.hs.filter(h=>!L[h.id]), pinned=info.hs.filter(h=>L[h.id]);
+  let caption=info.total?(info.total-info.done)+' to go':'';
+  if(info.done===0)caption='a blank page.'; if(info.complete)caption='page complete.';
+  let h='<div class="scr">';
+  h+='<div class="pad"><div style="display:flex;justify-content:space-between;align-items:center"><span class="eyebrow">'+longDate(t)+'</span><span style="font-size:11px;color:var(--text2)">'+info.done+' of '+info.total+' pinned</span></div>';
+  h+='<p class="hand" style="margin-top:8px;font-size:22px;line-height:1.2">this month: '+esc(S.settings.note||'one page at a time.')+'</p></div>';
+  h+='<div class="card" style="margin:12px 20px 0;height:232px;position:relative;display:flex;align-items:center;justify-content:center">'+
+     '<span class="eyebrow" style="position:absolute;left:12px;top:10px">Today\'s page</span>'+
+     '<div style="margin-top:-10px">'+dd(178,sceneOf(t),info.pieces,{wash:info.complete})+'</div>'+
+     '<span class="hand" style="position:absolute;right:14px;bottom:8px;font-size:18px">'+caption+'</span></div>';
+  if(!info.total){
+    h+='<div class="dash" style="margin:14px 20px 0;padding:16px"><div style="font-size:13px;font-weight:600">No active habits.</div><div style="margin-top:4px;font-size:12px;color:var(--text2);line-height:1.5">Add one in Habits, or restore an archived one.</div><button type="button" class="btn" data-act="tab" data-a="habits" style="margin-top:12px">Open Habits</button></div>';
+  }
+  if(todo.length){
+    h+='<div style="padding:14px 20px 0"><div class="eyebrow" style="margin-bottom:2px">To log · '+todo.length+'</div>';
+    todo.forEach(x=>{
+      h+='<button type="button" class="card row" data-act="openLog" data-a="'+x.id+'" aria-label="Log '+esc(x.name)+'" style="color:var(--text);margin-top:12px;min-height:64px;padding:0 10px 0 16px"><span style="flex:1;font-size:16px;font-weight:500">'+esc(x.name)+(x.time?'<span style="display:block;margin-top:3px;font-size:11px;font-weight:400;color:var(--text2)">by '+fmtTime(x.time)+'</span>':'')+'</span><span class="photo-chip" style="min-height:38px;padding:0 12px;font-size:12px">'+ico(IC.cam,14,2.2)+'<span>photo</span></span></button>';
+    });
+    h+='</div>';
+  }
+  if(info.complete){
+    h+='<div style="margin:14px 20px 0;padding:14px 16px;border:1.5px dashed var(--ink);border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:12px"><span class="hand" style="font-size:22px">all pinned.</span><button type="button" data-act="complete" style="min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--ink);color:var(--card);font-size:12px;font-weight:600">End my day</button></div>';
+  }
+  const sb=stats(), lb=S.settings.lastBackup;
+  if(sb.pins>=5&&(!lb||dayDiff(t,lb)>=14)){
+    h+='<button type="button" class="dash" data-act="tab" data-a="me" style="display:block;width:calc(100% - 40px);margin:14px 20px 0;padding:12px 14px;background:transparent;text-align:left;font-size:11px;line-height:1.5;color:var(--text2)">Your photos live only on this device. <span style="color:var(--deep);text-decoration:underline">Download a backup ›</span></button>';
+  }
+  if(pinned.length){
+    h+='<div style="padding:16px 20px 0"><div class="eyebrow">'+(info.complete?'All '+info.total+' captured today':'You\'ve captured '+pinned.length+' today')+'</div></div>';
+    h+='<div style="padding:14px 20px 14px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 12px">';
+    pinned.forEach((x,i)=>{
+      h+='<button type="button" class="pol" data-act="openPhoto" data-a="'+t+'" data-b="'+x.id+'" aria-label="Open today\'s photo for '+esc(x.name)+'" style="position:relative;display:block;width:100%;padding:5px 5px 6px;border:0;transform:rotate('+rots[i%6]+'deg);text-align:center;color:var(--text)"><span class="pin"></span><span class="'+(P.thumbs.has(pk(t,x.id))?'':'stripe')+'" style="display:block;height:56px;'+bgThumb(t,x.id)+'"></span><span class="hand" style="display:block;margin-top:5px;font-size:17px;line-height:1.05;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(SHORT(x))+'</span></button>';
+    });
+    h+='</div>';
+  }
+  return h+'</div>'+tabBar('home');
+}
+
+function polaroid(date,hid,w,hh,note,meta,rot){
+  const big=true;
+  return '<div class="pol" style="position:relative;margin-top:26px;width:'+w+'px;max-width:86%;padding:12px 12px 14px;transform:rotate('+rot+'deg);box-shadow:0 1px 0 rgba(29,29,36,.12),0 10px 22px rgba(29,29,36,.2)"><span class="tape"></span>'+
+   '<div class="'+(P.thumbs.has(pk(date,hid))?'':'stripe')+'" style="height:'+hh+'px;'+polaroidBg(date,hid,big)+'"></div>'+
+   '<div class="hand" style="margin-top:10px;font-size:20px;line-height:1.15;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere">'+esc(note)+'</div>'+
+   '<div style="margin-top:4px;font-size:10px;color:var(--text2)">'+meta+'</div></div>';
+}
+const curHabit=()=>S.habits.find(h=>h.id===U.hid)||{name:'',id:''};
+const dateTag=()=>U.date===todayS()?'':' · '+shortDate(U.date);
+
+function sLog(){
+  const h=curHabit(), L=(S.logs[U.date]||{})[h.id];
+  const has=!!U.draft;
+  const bg=has?'background:url('+U.draft.full+') center/cover no-repeat var(--mat)':'';
+  let s='<div class="scr col" style="padding:16px 20px 28px">'+topbar((U.retaking?'Retake':'Log')+' · '+esc(h.name)+dateTag());
+  s+='<p class="hand" style="margin-top:10px;font-size:30px;line-height:1.1">'+(U.date===todayS()?'show me today\'s proof.':'show me that day\'s proof.')+'</p>';
+  s+='<div style="position:relative;margin-top:16px;height:min(330px,44vh);min-height:230px;border-radius:12px;overflow:hidden;border:1.5px solid var(--faded);display:flex;align-items:center;justify-content:center;'+(has?bg:'')+'" class="'+(has?'':'stripe')+'">'+
+     '<svg width="100%" height="100%" viewBox="0 0 350 330" preserveAspectRatio="none" style="position:absolute;inset:0" fill="none" stroke="#2512C9" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M20 52 V20 H52 M298 20 H330 V52 M330 278 V310 H298 M52 310 H20 V278"/></svg>'+
+     '<span style="position:relative;min-height:44px;padding:0 14px;display:flex;align-items:center;gap:8px;border-radius:10px;background:var(--card);border:1.5px solid var(--ink);font-size:11px;font-weight:600;color:var(--deep)">'+ico(IC.img,16,2.2)+'<span>'+(has?'Choose a different photo':(U.busy?'Reading your photo…':'Choose or take a photo'))+'</span></span>'+
+     '<input class="file" type="file" accept="image/*" aria-label="Choose or take a photo" data-change="pickLog"></div>';
+  s+='<div id="logerr" role="alert" style="min-height:18px;margin-top:6px;font-size:11px;color:var(--red)">'+esc(U.err)+'</div>';
+  s+='<label for="note" class="eyebrow" style="margin-top:6px">A few words (optional)</label>'+
+     '<textarea id="note" rows="2" maxlength="80" placeholder="what does today look like?" data-input="draftNote" style="margin-top:4px;width:100%;height:66px;padding:6px 2px;resize:none;background:transparent;border:0;border-bottom:1.5px solid var(--line);font-family:var(--hand);font-size:20px;line-height:1.2;color:var(--text)">'+esc(U.draftNote)+'</textarea>'+
+     '<div id="cnt" style="margin-top:2px;text-align:right;font-size:10px;color:var(--text2)">'+U.draftNote.length+' / 80</div>';
+  s+='<div class="sp"></div>';
+  if(h.optional&&!L&&!U.retaking)s+='<button type="button" class="link" data-act="noPhoto" style="align-self:center">Mark done without a photo</button>';
+  s+='<div style="display:flex;justify-content:center;margin-top:6px"><button type="button" data-act="doLog" aria-label="Pin this photo" style="width:76px;height:76px;padding:0;border:3px solid var(--ink);border-radius:50%;background:transparent;display:flex;align-items:center;justify-content:center"><span style="width:56px;height:56px;border-radius:50%;background:var(--ink)"></span></button></div></div>';
+  return s;
+}
+
+function sPhoto(){
+  const h=curHabit(), e=(S.logs[U.date]||{})[h.id]||{};
+  const late=e.ts&&ymd(new Date(e.ts))!==U.date;
+  let meta=shortDate(U.date)+(U.date===todayS()?' · pinned today':(late?' · pinned late':' · pinned'));
+  if(U.replaced==='camera')meta='Retaken just now'; if(U.replaced==='library')meta='Replaced just now';
+  if(e.photo===false)meta+=' · done without a photo';
+  let s='<div class="scr col" style="padding:14px 20px 28px;align-items:center"><div style="align-self:stretch">'+topbar((U.date===todayS()?'Today\'s photo':shortDate(U.date))+' · '+esc(h.name))+'</div>';
+  s+=polaroid(U.date,h.id,250,236,e.note||h.name,meta,-2);
+  s+='<p style="margin-top:22px;font-size:12px;line-height:1.5;color:var(--text2);text-align:center">One photo per habit per day. Retake it or replace it, and the piece stays inked.</p><div class="sp"></div>';
+  if(U.confirmDel){
+    s+='<div class="card" style="align-self:stretch;padding:14px 16px;border-color:var(--red)"><div style="font-size:13px;font-weight:600">Delete this photo?</div><div style="margin-top:4px;font-size:11px;line-height:1.5;color:var(--text2)">'+esc(h.name)+' goes back to the To-log list and a piece comes off that day\'s page.</div><div style="margin-top:12px;display:flex;gap:10px"><button type="button" data-act="cancelDel" style="flex:1;min-height:48px;background:transparent;border:1.5px solid var(--line);border-radius:12px;font-size:12px;font-weight:600">Keep it</button><button type="button" data-act="doDelete" style="flex:1;min-height:48px;border:0;border-radius:12px;background:var(--red);color:var(--mat);font-size:12px;font-weight:600">Delete</button></div></div>';
+  } else {
+    s+='<div style="align-self:stretch;display:flex;flex-direction:column;gap:8px"><button type="button" class="btn" data-act="retake">'+ico(IC.cam,18,2.2)+'<span>Retake photo</span></button>'+
+       '<div class="btn2">'+ico(IC.img,18,2.2)+'<span>Replace from library</span><input class="file" type="file" accept="image/*" aria-label="Replace from library" data-change="pickReplace"></div>'+
+       '<button type="button" class="link red" data-act="askDel" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px">'+ico(IC.trash,16)+'<span>Delete photo</span></button></div>';
+  }
+  return s+'</div>';
+}
+
+const PIECE=['the scene','the sky','the little detail','the clouds','the ground','the finishing touch'];
+function sLogged(){
+  const h=curHabit(), e=(S.logs[U.date]||{})[h.id]||{}, info=dayInfo(U.date), today=U.date===todayS();
+  const line=info.pieces>0?'The '+(info.total===6?PIECE[info.pieces-1].replace(/^the /,''):'next piece')+'. '+(info.complete?(today?'Today\'s page is complete.':'That day\'s page is complete.'):(info.total-info.done)+' more to finish '+(today?'today\'s':'that day\'s')+' page.'):'';
+  let s='<div class="scr col" style="padding:36px 20px 28px;align-items:center"><div class="eyebrow">Pinned · '+esc(h.name)+'</div>';
+  s+=polaroid(U.date,h.id,236,220,e.note||h.name,shortDate(U.date),-3);
+  s+='<div class="card" style="margin-top:30px;width:100%;padding:12px 16px;display:flex;align-items:center;gap:16px">'+dd(96,sceneOf(U.date),info.pieces,{wash:info.complete})+'<div><div class="hand" style="font-size:22px;line-height:1.1">piece '+info.pieces+' of 6 inked in.</div><div style="margin-top:6px;font-size:12px;line-height:1.5;color:var(--text2)">'+line+'</div></div></div>';
+  s+='<div class="sp"></div><button type="button" class="btn" data-act="loggedNext">'+(info.complete&&today?'See today\'s page':(today?'Back to today':'Back to '+shortDate(U.date)))+'</button>';
+  s+='<button type="button" class="link" data-act="retakeFromLogged" style="margin-top:6px">Retake this photo</button></div>';
+  return s;
+}
+
+function sComplete(){
+  const t=todayS(), info=dayInfo(t);
+  let s='<div class="scr col" style="padding:36px 20px 28px;align-items:center"><div class="eyebrow">'+longDate(t)+'</div><h1 class="hand" style="margin-top:8px;font-size:44px;line-height:1">page complete.</h1>';
+  s+='<div style="margin-top:20px;width:min(310px,84vw);padding:20px;background:var(--mat);border:1.5px solid var(--line);border-radius:4px;box-shadow:0 8px 18px rgba(29,29,36,.14)"><div style="aspect-ratio:1">'+doodle(sceneOf(t),6,{wash:true})+'</div></div>';
+  s+='<div class="eyebrow" style="margin-top:22px">Today\'s proof · '+info.done+' of '+info.total+'</div><div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center">';
+  info.hs.forEach((x,i)=>{s+='<span class="pol" style="width:44px;height:52px;padding:3px 3px 10px;box-shadow:0 3px 6px rgba(29,29,36,.18);transform:rotate('+rots[i%6]+'deg)"><span class="'+(P.thumbs.has(pk(t,x.id))?'':'stripe')+'" style="display:block;width:100%;height:100%;'+bgThumb(t,x.id)+'"></span></span>'});
+  s+='</div><div class="sp"></div><button type="button" class="btn" data-act="endDay">End my day</button><button type="button" class="link" data-act="tab" data-a="home" style="margin-top:6px">Back to today</button></div>';
+  return s;
+}
+
+/* ---- Day (any past day) ---- */
+function sDay(){
+  const date=U.date, info=dayInfo(date), L=S.logs[date]||{};
+  let s='<div class="scr" style="padding:14px 20px 0">'+topbar('Day');
+  s+='<h1 class="h1" style="margin-top:2px;font-size:32px">'+esc(longDate(date))+'</h1>';
+  s+='<div class="card" style="margin-top:14px;padding:12px 16px;display:flex;align-items:center;gap:16px">'+dd(96,sceneOf(date),info.pieces,{wash:info.complete})+'<div><div class="hand" style="font-size:22px;line-height:1.1">'+(info.complete?'page complete.':info.done===0?'a blank page.':info.pieces+' of 6 inked in.')+'</div><div style="margin-top:6px;font-size:12px;line-height:1.5;color:var(--text2)">A late photo still inks in that day\'s page.</div></div></div>';
+  info.hs.forEach(x=>{
+    const e=L[x.id];
+    if(e){
+      s+='<button type="button" class="card row" data-act="openPhoto" data-a="'+date+'" data-b="'+x.id+'" style="margin-top:8px;min-height:64px;padding:6px 12px 6px 8px"><span class="pol '+(P.thumbs.has(pk(date,x.id))?'':'stripe')+'" style="width:44px;height:50px;flex:none;padding:3px 3px 8px;"><span style="display:block;width:100%;height:100%;'+bgThumb(date,x.id)+'"></span></span><span style="flex:1;font-size:13px;font-weight:500">'+esc(x.name)+'<span class="hand" style="display:block;margin-top:2px;font-size:15px;line-height:1.1;color:var(--text2)">'+esc(e.note||'pinned')+'</span></span>'+ico(IC.r,18)+'</button>';
+    } else {
+      s+='<button type="button" class="card row" data-act="openLog" data-a="'+x.id+'" data-b="'+date+'" style="margin-top:8px;min-height:56px"><span style="flex:1;font-size:13px;font-weight:500">'+esc(x.name)+'</span><span class="photo-chip">'+ico(IC.cam,14,2.2)+'<span>add photo</span></span></button>';
+    }
+  });
+  if(!info.hs.length)s+='<p style="margin-top:16px;font-size:12px;color:var(--text2)">No habits were active on this day.</p>';
+  return s+'</div>'+tabBar('gallery');
+}
+
+/* ---- Gallery ---- */
+function monthBounds(){ const f=firstDay(), t=todayS(); return {from:ym(f),to:ym(t),max:(+t.slice(0,4)+1)+'-12'} }
+function monthStats(y,m){
+  const n=dim(y,m), t=todayS(); let comp=0,part=0,blank=0,elapsed=0; const days=[];
+  for(let d=1;d<=n;d++){
+    const date=y+'-'+pad(m+1)+'-'+pad(d), st=dayState(date);
+    if(typeof st==='object'){elapsed++; if(st.complete)comp++; else if(st.done>0)part++; else blank++}
+    days.push({date,d,st});
+  }
+  return {n,comp,part,blank,elapsed,days};
+}
+function gWeek(){
+  const t=todayS(), mon=addDays(t,-monIdx(t)+7*U.weekOff), dates=[0,1,2,3,4,5,6].map(i=>addDays(mon,i));
+  const rows=S.habits.filter(h=>dates.some(d=>activeOn(h,d)));
+  let elapsed=0,complete=0; const per={}; rows.forEach(h=>per[h.id]=0);
+  const cols=dates.map((date,i)=>{
+    const st=dayState(date), isT=date===t, L=S.logs[date]||{};
+    if(typeof st==='object'){elapsed++; if(st.complete)complete++; rows.forEach(h=>{if(activeOn(h,date)&&L[h.id])per[h.id]++})}
+    const can=typeof st==='object'||date<t;
+    const open=can?'data-act="openDay" data-a="'+date+'"':'disabled';
+    let c='<button type="button" class="wk" '+open+' aria-label="'+esc(shortDate(date))+'" style="'+(isT?'background:var(--card);border-color:var(--ink);':'')+'">'+
+      '<span style="height:14px;line-height:14px;font-size:10px;font-weight:500;color:var(--text2)">'+'MTWTFSS'[i]+'</span>'+
+      '<span style="height:18px;line-height:18px;font-size:12px;font-weight:'+(isT?700:500)+';color:'+(isT?'var(--ink)':'var(--text)')+'">'+parse(date).getDate()+'</span>'+
+      '<div style="margin-top:4px;width:36px;height:36px;padding:3px;background:'+(typeof st==='object'?'var(--mat)':'transparent')+';border:1.5px '+(typeof st==='object'?'solid':'dashed')+' var(--line);border-radius:5px">'+(typeof st==='object'?'<div style="width:28px;height:28px">'+doodle(sceneOf(date),st.pieces,{wash:st.complete,sketchy:false,weight:8})+'</div>':'')+'</div>'+
+      '<div style="margin-top:6px;display:flex;flex-direction:column">';
+    rows.forEach(h=>{
+      let dot;
+      if(typeof st!=='object'||!activeOn(h,date))dot='<span style="width:5px;height:5px;border-radius:50%;background:var(--sunken)"></span>';
+      else if(L[h.id])dot='<span style="width:16px;height:16px;border-radius:50%;background:var(--ink)"></span>';
+      else dot='<span style="width:16px;height:16px;border-radius:50%;border:1.5px solid var(--ring)"></span>';
+      c+='<div style="height:30px;display:flex;align-items:center;justify-content:center">'+dot+'</div>';
+    });
+    return c+'</div></button>';
+  });
+  const mn=parse(mon), sn=parse(addDays(mon,6));
+  const range=mn.getDate()+' '+MON[mn.getMonth()].slice(0,3)+' – '+sn.getDate()+' '+MON[sn.getMonth()].slice(0,3);
+  const sub=U.weekOff===0?'this week':U.weekOff===-1?'last week':(-U.weekOff)+' weeks ago';
+  const minOff=-Math.max(0,Math.ceil((dayDiff(t,firstDay())-monIdx(t))/7));
+  let hi=null,lo=null; rows.forEach(h=>{if(hi===null||per[h.id]>per[hi.id])hi=h; if(lo===null||per[h.id]<per[lo.id])lo=h});
+  let title='nothing drawn yet.',l1='This week has not started.',l2='';
+  if(elapsed>0){
+    title=complete+(complete===1?' complete page':' complete pages')+(U.weekOff===0?' so far':'');
+    if(rows.length&&per[lo.id]===elapsed)l1='Every habit, every day. Nothing skipped.';
+    else if(rows.length){l1='Steadiest: '+esc(SHORT(hi))+' · '+per[hi.id]+' of '+elapsed+' days';l2='Most skipped: '+esc(SHORT(lo))+' · '+per[lo.id]+' of '+elapsed+' days'}
+  }
+  let s='<div style="padding:6px 20px 0"><div style="display:flex;align-items:center;justify-content:space-between">'+
+    '<button type="button" class="back" data-act="weekPrev" aria-label="Previous week" style="opacity:'+(U.weekOff<=minOff?.3:1)+'">'+ico(IC.l)+'</button>'+
+    '<div style="text-align:center"><div style="font-size:13px;font-weight:600;letter-spacing:.04em">'+range+'</div><div class="eyebrow" style="margin-top:2px;letter-spacing:.1em">'+sub+'</div></div>'+
+    '<button type="button" class="back" data-act="weekNext" aria-label="Next week" style="margin:0 -10px 0 0;opacity:'+(U.weekOff>=0?.3:1)+'">'+ico(IC.r)+'</button></div>';
+  s+='<div style="margin-top:8px;display:flex;align-items:flex-start"><div style="width:56px;flex:none"><div style="height:83.5px"></div>';
+  rows.forEach(h=>{s+='<div style="height:30px;display:flex;align-items:center;font-size:10px;color:var(--text2);overflow:hidden;white-space:nowrap">'+esc(SHORT(h))+'</div>'});
+  s+='</div>'+cols.join('')+'</div>';
+  s+='<div class="card" style="margin-top:12px;padding:12px 14px"><div class="hand" style="font-size:22px;line-height:1.1">'+title+'</div><div style="margin-top:6px;font-size:12px;line-height:1.5">'+l1+'</div>'+(l2?'<div style="font-size:12px;line-height:1.5;color:var(--text2)">'+l2+'</div>':'')+'</div>';
+  s+='<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:10px;color:var(--text2)"><span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:50%;background:var(--ink)"></span>logged</span><span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:50%;border:1.5px solid var(--ring)"></span>skipped</span><span style="display:flex;align-items:center;gap:5px"><span style="width:5px;height:5px;border-radius:50%;background:var(--sunken)"></span>not yet</span></div></div>';
+  return s;
+}
+function gMonth(){
+  const b=monthBounds(); if(!U.gm)U.gm=b.to; if(U.gm>b.max)U.gm=b.max; if(U.gm<b.from)U.gm=b.from;
+  const y=+U.gm.slice(0,4), m=+U.gm.slice(5,7)-1, st=monthStats(y,m), t=todayS();
+  const isCur=U.gm===b.to, isFut=U.gm>b.to;
+  let s='<div style="padding:4px 20px 0;display:flex;align-items:center;justify-content:space-between">'+
+    '<button type="button" class="back" data-act="monthPrev" aria-label="Previous month" style="opacity:'+(U.gm<=b.from?.3:1)+'">'+ico(IC.l)+'</button>'+
+    '<span style="font-size:13px;font-weight:600;letter-spacing:.04em">'+MON[m]+' '+y+'</span>'+
+    '<button type="button" class="back" data-act="monthNext" aria-label="Next month" style="margin:0 -10px 0 0;opacity:'+(U.gm>=b.max?.3:1)+'">'+ico(IC.r)+'</button></div>';
+  if(st.elapsed>0){
+    s+='<div style="padding:0 20px"><button type="button" data-act="openRecap" data-a="'+U.gm+'" style="width:100%;min-height:60px;padding:8px 14px 8px 12px;display:flex;align-items:center;gap:14px;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:14px;color:var(--text);box-shadow:2px 2px 0 var(--line)">'+
+      '<span style="position:relative;width:46px;height:44px;flex:none"><span style="position:absolute;left:8px;top:2px;width:34px;height:34px;background:var(--chip);border:1.5px solid var(--faded);border-radius:4px;transform:rotate(9deg)"></span><span style="position:absolute;left:4px;top:5px;width:34px;height:34px;background:var(--faded);border:1.5px solid var(--ink);border-radius:4px;transform:rotate(-4deg)"></span><span style="position:absolute;left:1px;top:8px;width:34px;height:34px;padding:2px;background:var(--mat);border:1.5px solid var(--ink);border-radius:4px"><span style="display:block;width:27px;height:27px">'+doodle(sceneOf(U.gm+'-01'),6,{wash:true,sketchy:false,weight:8})+'</span></span></span>'+
+      '<span style="flex:1;min-width:0"><span class="hand" style="display:block;font-size:22px;line-height:1">'+MON[m]+' recap</span><span style="display:block;margin-top:4px;font-size:10px;line-height:1.4;color:var(--text2)">'+st.comp+' complete · '+st.part+' to improve · '+st.blank+' blank'+(isCur?' · so far':'')+'</span></span>'+ico(IC.r,20,2.2).replace('currentColor','#2512C9')+'</button></div>';
+  }
+  s+='<div style="padding:22px 20px 0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center;font-size:10px;font-weight:500;color:var(--text2)">'+'MTWTFSS'.split('').map(c=>'<span>'+c+'</span>').join('')+'</div>';
+  s+='<div style="padding:6px 20px 0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px 6px">';
+  const off=monIdx(U.gm+'-01'); for(let i=0;i<off;i++)s+='<div></div>';
+  st.days.forEach(x=>{
+    const o=typeof x.st==='object', can=x.date<=t;
+    s+='<button type="button" '+(can?'data-act="openDay" data-a="'+x.date+'"':'disabled')+' aria-label="'+esc(shortDate(x.date))+(o?', '+x.st.pieces+' of 6 pieces':'')+'" style="display:flex;flex-direction:column;align-items:center;gap:2px;min-height:58px;padding:0;background:transparent;border:0;color:var(--text)">'+
+      '<span style="width:100%;max-width:44px;aspect-ratio:1;padding:3px;background:'+(o?'var(--mat)':'transparent')+';border:1.5px '+(o?'solid var(--line)':'dashed var(--sunken)')+';border-radius:6px'+(x.date===t?';outline:2px solid var(--ink);outline-offset:1px':'')+'">'+(o?doodle(sceneOf(x.date),x.st.pieces,{wash:x.st.complete,sketchy:false,weight:7}):'')+'</span><span style="font-size:10px;color:var(--text2)">'+x.d+'</span></button>';
+  });
+  s+='</div><p style="margin:12px 20px 0;font-size:12px;line-height:1.5;color:var(--text2)">'+(isFut?'Nothing to log yet. Each day unlocks when it arrives.':st.comp+' complete · '+st.part+' unfinished · '+st.blank+' blank'+(isCur?' so far':'')+'. Tap any past day to add a late photo.')+'</p>';
+  return s;
+}
+function gYear(){
+  const b=monthBounds(), y0=+b.from.slice(0,4), y1=+b.max.slice(0,4); if(!U.year)U.year=+b.to.slice(0,4); if(U.year>y1)U.year=y1; if(U.year<y0)U.year=y0;
+  const y=U.year; let total=0,best=-1,bestC=-1; const infos=[];
+  for(let m=0;m<12;m++){ const st=monthStats(y,m); infos.push(st); total+=st.comp; if(st.elapsed===st.n&&st.comp>bestC){bestC=st.comp;best=m} }
+  let s='<div style="padding:14px 20px 0"><div style="display:flex;align-items:center;justify-content:space-between">'+
+    '<button type="button" class="back" data-act="yearPrev" aria-label="Previous year" style="opacity:'+(y<=y0?.3:1)+'">'+ico(IC.l)+'</button>'+
+    '<span class="hand" style="font-size:26px;line-height:1">'+y+'</span>'+
+    '<button type="button" class="back" data-act="yearNext" aria-label="Next year" style="margin:0 -10px 0 0;opacity:'+(y>=y1?.3:1)+'">'+ico(IC.r)+'</button></div>'+
+    '<div style="text-align:center;font-size:12px;font-weight:600">'+total+' complete pages</div>'+
+    '<div style="margin-top:4px;text-align:center;font-size:11px;color:var(--text2)">'+(best>=0&&bestC>0?'Strongest month so far: '+MON[best]+', '+bestC+' of '+infos[best].n+' days. Tap a month to open it.':'Tap a month to open it.')+'</div>';
+  s+='<div style="margin-top:12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">';
+  infos.forEach((st,m)=>{
+    const has=st.elapsed>0, openable=(y+'-'+pad(m+1))>=b.from;
+    s+='<button type="button" '+(openable?'data-act="pickMonth" data-a="'+y+'-'+pad(m+1)+'"':'disabled')+' aria-label="'+(has?'Open '+MON[m]+', '+st.comp+' complete pages':openable?'Open '+MON[m]+' '+y+', not started':MON[m]+', no pages yet')+'" style="display:block;width:100%;padding:8px;text-align:left;color:var(--text);background:'+(has?'var(--card)':'transparent')+';border:'+(m===best?'2px solid var(--ink)':has?'1.5px solid var(--line)':'1.5px dashed var(--sunken)')+';border-radius:10px;opacity:'+(has?1:.6)+'">'+
+     '<span style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase">'+MON[m].slice(0,3)+'</span><span style="font-size:10px;color:var(--text2)">'+(has?st.comp+'/'+st.elapsed:'–')+'</span></span>'+
+     '<span style="margin-top:6px;display:grid;grid-template-columns:repeat(7,1fr);gap:2px">'+st.days.map(x=>{const o=typeof x.st==='object';let bg='var(--sunken)',bd='0';if(o){if(x.st.complete)bg='var(--ink)';else if(x.st.done>0)bg='var(--faded)';else{bg='transparent';bd='1.5px solid var(--ring)'}}return '<span style="aspect-ratio:1;border-radius:50%;background:'+bg+';border:'+bd+'"></span>'}).join('')+'</span></button>';
+  });
+  s+='</div><div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:10px;color:var(--text2)"><span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:50%;background:var(--ink)"></span>complete</span><span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:50%;background:var(--faded)"></span>some habits</span><span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:50%;border:1.5px solid var(--ring)"></span>blank</span><span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:3px;border:2px solid var(--ink)"></span>best month</span></div></div>';
+  return s;
+}
+function sGallery(){
+  let s='<div class="scr"><div class="pad"><h1 class="h1">Gallery</h1><div class="seg" style="margin-top:12px">';
+  [['week','Week'],['month','Month'],['year','Year']].forEach(v=>{s+='<button type="button" data-act="gview" data-a="'+v[0]+'" aria-pressed="'+(U.gview===v[0])+'">'+v[1]+'</button>'});
+  s+='</div></div>';
+  if(S.settings.sample)s+='<div style="padding:8px 20px 0;font-size:10px;line-height:1.5;color:var(--text2)">Includes made-up sample pages (no photos). Remove them in Me.</div>';
+  s+=U.gview==='week'?gWeek():U.gview==='month'?gMonth():gYear();
+  s+='</div>';
+  if(U.recap)s+=recapView();
+  return s+tabBar('gallery');
+}
+
+/* ---- Recap ---- */
+function recapView(){
+  const y=+U.recapMonth.slice(0,4), m=+U.recapMonth.slice(5,7)-1, st=monthStats(y,m);
+  const days=st.days.filter(x=>typeof x.st==='object'), lbl=x=>wdShort(x.date)+' '+x.d;
+  const comp=days.filter(x=>x.st.complete), part=days.filter(x=>!x.st.complete&&x.st.done>0), blank=days.filter(x=>x.st.done===0);
+  const isCur=U.recapMonth===ym(todayS());
+  // per-habit
+  const hab=S.habits.map(h=>{let n=0,el=0;days.forEach(x=>{if(activeOn(h,x.date)){el++; if((S.logs[x.date]||{})[h.id])n++}});return {h,n,el}}).filter(x=>x.el>0);
+  const ratio=x=>x.n/x.el; const mx=hab.length?Math.max(...hab.map(ratio)):0, mn=hab.length?Math.min(...hab.map(ratio)):0;
+  const sums=[0,0,0,0,0,0,0], occ=[0,0,0,0,0,0,0];
+  days.forEach(x=>{const k=parse(x.date).getDay();sums[k]+=x.st.pieces;occ[k]++});
+  let weak=-1,wv=99; sums.forEach((v,k)=>{if(occ[k]&&v/occ[k]<wv){wv=v/occ[k];weak=k}});
+  const cards=[];
+  const sc3=comp.slice(0,3).map(x=>sceneOf(x.date)); while(sc3.length<3)sc3.push([0,2,4][sc3.length]);
+  cards.push({bg:'var(--ink)',fg:'var(--card)',bd:'var(--deep)',html:
+    '<div class="eyebrow" style="color:inherit;letter-spacing:.18em">'+MON[m]+' '+y+' · recap</div><div class="hand" style="margin-top:14px;font-size:100px;line-height:1;color:inherit">'+comp.length+'</div><div class="hand" style="font-size:30px;line-height:1.1;color:inherit">complete pages</div><div style="margin-top:6px;font-size:12px">out of '+days.length+' '+(isCur?'days so far':'days')+'</div>'+
+    '<div style="position:absolute;left:22px;right:22px;bottom:52px;height:132px">'+[[4,14,-6],[92,0,3],[180,18,-3]].map((p,i)=>'<div class="pol" style="position:absolute;left:'+p[0]+'px;top:'+p[1]+'px;width:104px;height:104px;padding:8px;transform:rotate('+p[2]+'deg);box-shadow:0 6px 14px rgba(0,0,0,.25)">'+doodle(sc3[i],6,{wash:true,sketchy:false})+'</div>').join('')+'</div><div style="position:absolute;left:22px;bottom:18px;font-size:11px">swipe →</div>'});
+  cards.push({bg:'var(--mat)',fg:'var(--text)',bd:'var(--line)',html:
+    '<div class="eyebrow">best days</div><div class="hand" style="margin-top:6px;font-size:38px;line-height:1">all pinned.</div><div style="margin-top:6px;font-size:12px;line-height:1.5">'+(comp.length?comp.length+' days with every habit logged. A few of them:':'No complete pages yet. They are coming.')+'</div>'+
+    '<div style="margin-top:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px 11px">'+comp.slice(0,6).map(x=>'<div><div style="aspect-ratio:1;padding:6px;background:var(--mat);border:1.5px solid var(--ink);border-radius:6px">'+doodle(sceneOf(x.date),6,{wash:true,sketchy:false,weight:4})+'</div><div style="margin-top:3px;text-align:center;font-size:10px;color:var(--text2)">'+lbl(x)+'</div></div>').join('')+'</div>'});
+  cards.push({bg:'var(--mat)',fg:'var(--text)',bd:'var(--line)',html:
+    '<div class="eyebrow">habit by habit</div><div class="hand" style="margin-top:6px;font-size:38px;line-height:1">who showed up.</div><div style="margin-top:16px;display:flex;flex-direction:column;gap:10px;max-height:236px;overflow:hidden">'+
+    hab.map(x=>'<div><div style="display:flex;justify-content:space-between;font-size:12px"><span style="font-weight:600">'+esc(x.h.name)+'</span><span>'+x.n+' of '+x.el+'</span></div><div style="margin-top:4px;height:8px;background:var(--sunken);border-radius:4px"><div style="height:8px;border-radius:4px;width:'+Math.round(ratio(x)*100)+'%;background:'+(ratio(x)===mx?'#2512C9':ratio(x)===mn?'#A7A3DA':'#7F76D9')+'"></div></div></div>').join('')+'</div>'+
+    (hab.length>1?'<div class="hand" style="position:absolute;left:22px;right:22px;bottom:18px;font-size:20px;line-height:1.15;color:var(--text)">'+esc(hab.find(x=>ratio(x)===mx).h.name)+' led the way. '+esc(hab.find(x=>ratio(x)===mn).h.name)+' could use a nudge.</div>':'')});
+  const light=part.slice().sort((a,b)=>a.st.done/a.st.total-b.st.done/b.st.total||(a.date<b.date?-1:1)).slice(0,4);
+  cards.push({bg:'var(--mat)',fg:'var(--text)',bd:'var(--line)',html:
+    '<div class="eyebrow">room to grow</div><div class="hand" style="margin-top:6px;font-size:38px;line-height:1">still sketches.</div><div style="margin-top:6px;font-size:12px;line-height:1.5">'+part.length+(part.length===1?' day ended':' days ended')+' with a page unfinished.'+(light.length?' The lightest ones:':'')+'</div>'+
+    '<div style="margin-top:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px 10px">'+light.map(x=>'<div><div style="aspect-ratio:1;padding:5px;background:#E4E5E7;border:1.5px solid var(--sunken);border-radius:6px;opacity:.85">'+doodle(sceneOf(x.date),x.st.pieces,{sketchy:false,weight:5})+'</div><div style="margin-top:3px;text-align:center;font-size:9px;color:var(--text2)">'+lbl(x)+' · '+x.st.done+'/'+x.st.total+'</div></div>').join('')+'</div>'+
+    (weak>=0?'<div class="dash" style="position:absolute;left:22px;right:22px;bottom:22px;padding:12px 14px;font-size:12px;line-height:1.5">Toughest weekday: '+DOW[weak]+', '+wv.toFixed(1)+' of 6 pieces on average.</div>':'')});
+  const nextM=MON[(m+1)%12];
+  cards.push({bg:'var(--mat)',fg:'var(--text)',bd:'var(--line)',html:
+    '<div class="eyebrow">blank pages</div><div class="hand" style="margin-top:6px;font-size:38px;line-height:1">'+(blank.length===0?'no empty pages.':blank.length===1?'one empty page.':blank.length+' empty pages.')+'</div><div style="margin-top:6px;font-size:12px;line-height:1.5">'+(blank.length?blank.slice(0,6).map(lbl).join(', ')+(blank.length>6?' and more':'')+'. Nothing logged, and that is information, not a verdict.':'Every day had at least one photo.')+'</div>'+
+    '<div style="margin:16px auto 0;width:120px;height:120px;padding:8px;border:1.5px dashed var(--ring);border-radius:6px">'+doodle(blank.length?sceneOf(blank[0].date):0,0,{sketchy:false,weight:4})+'</div><div class="hand" style="margin-top:14px;text-align:center;font-size:24px;line-height:1.1">tomorrow\'s page is waiting.</div>'+
+    '<button type="button" class="btn" data-act="finishRecap" style="position:absolute;left:22px;right:22px;bottom:22px;width:auto;min-height:48px;font-size:12px">'+(isCur?'Back to today':'Start '+nextM+'\'s page')+'</button>'});
+  const idx=Math.min(U.recapIdx,cards.length-1);
+  let s='<div class="recap"><div style="padding:16px 20px 0;display:flex;align-items:center;justify-content:space-between"><button type="button" class="back" data-act="closeRecap" aria-label="Back to gallery">'+ico(IC.x,24,2.2)+'</button><span class="eyebrow" style="letter-spacing:.18em">swipe through</span><span style="width:34px"></span></div>'+
+    '<div style="padding:10px 20px 0"><h2 class="hand" style="font-size:40px;line-height:1">'+MON[m]+', in pages.</h2></div>'+
+    '<div style="padding:22px 20px 0"><div data-swipe="1" style="position:relative;height:460px;user-select:none;touch-action:pan-y">';
+  cards.forEach((c,i)=>{
+    const d=i-idx; let tf='none',op=1,z=30;
+    if(d<0){tf='translateX(-130%) rotate(-14deg)';op=0;z=0} else if(d===1){tf='translateY(14px) scale(.95) rotate(1.5deg)';z=20} else if(d===2){tf='translateY(28px) scale(.9) rotate(-1.5deg)';op=.9;z=10} else if(d>2){tf='translateY(28px) scale(.9)';op=0;z=0}
+    s+='<div class="rc" '+(d!==0?'aria-hidden="true"':'')+' style="background:'+c.bg+';color:'+c.fg+';border-color:'+c.bd+';transform:'+tf+';opacity:'+op+';z-index:'+z+'">'+c.html+'</div>';
+  });
+  s+='</div><div style="margin-top:8px;display:flex;align-items:center;justify-content:center;gap:18px"><button type="button" data-act="recapPrev" aria-label="Previous card" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:transparent;border:1.5px solid var(--ink);border-radius:12px;color:var(--ink)">'+ico(IC.l,20,2.2)+'</button><div style="display:flex;gap:8px">'+cards.map((c,i)=>'<span style="width:8px;height:8px;border-radius:50%;background:'+(i===idx?'var(--ink)':'var(--line)')+'"></span>').join('')+'</div><button type="button" data-act="recapNext" aria-label="Next card" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:var(--ink);border:0;border-radius:12px;color:var(--card)">'+ico(IC.r,20,2.2)+'</button></div></div></div>';
+  U._recapN=cards.length;
+  return s;
+}
+
+/* ---- Habits ---- */
+function sHabits(){
+  const live=liveHabits(), arch=S.habits.filter(isArchived);
+  let s='<div class="scr"><div class="pad" style="display:flex;align-items:baseline;justify-content:space-between"><h1 class="h1">Habits</h1><span style="font-size:11px;color:var(--text2)">'+live.length+' active · up to 8 works well</span></div><div style="padding:12px 20px 0">';
+  live.forEach(h=>{
+    s+='<div class="card" style="display:flex;align-items:center;margin-top:8px;min-height:60px"><button type="button" data-act="openPin" data-a="'+h.id+'" style="flex:1;min-height:60px;padding:0 0 0 14px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:3px;background:transparent;border:0;text-align:left"><span style="font-size:14px;font-weight:600">'+esc(h.name)+'</span><span style="font-size:11px;color:var(--text2)">'+(h.time?fmtTime(h.time)+' reminder · ':'')+'pinboard ›</span></button><button type="button" data-act="editHabit" data-a="'+h.id+'" aria-label="Edit '+esc(h.name)+'" style="width:44px;height:44px;margin-right:6px;display:flex;align-items:center;justify-content:center;background:transparent;border:0;color:var(--ink)">'+ico(IC.pen,20)+'</button></div>';
+  });
+  s+='<button type="button" class="btn" data-act="addHabit" style="margin-top:14px">'+ico(IC.plus,18,2.4)+'<span>Add a habit</span></button>';
+  if(arch.length){
+    s+='<div class="dash" style="margin-top:16px;padding:12px 14px"><div class="eyebrow">Archived · '+arch.length+'</div>';
+    arch.forEach(h=>{let n=0;for(const d in S.logs)if(S.logs[d][h.id])n++; s+='<div style="margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="font-size:12px;line-height:1.5">'+esc(h.name)+' · all '+n+' pins kept</span><button type="button" class="link" data-act="restoreHabit" data-a="'+h.id+'" style="min-height:40px">Restore</button></div>'});
+    s+='<div style="margin-top:4px;font-size:11px;color:var(--text2)">Archiving never deletes a photo.</div></div>';
+  }
+  return s+'</div></div>'+tabBar('habits');
+}
+function sPin(){
+  const h=S.habits.find(x=>x.id===U.pinHid); if(!h)return sHabits();
+  const b=monthBounds(), t=todayS(); if(!U.pinMonth||U.pinMonth>b.to)U.pinMonth=b.to; if(U.pinMonth<b.from)U.pinMonth=b.from;
+  const months=[]; for(let y=+b.from.slice(0,4),m=+b.from.slice(5,7)-1;;){const k=y+'-'+pad(m+1);months.push(k);if(k>=b.to)break;m++;if(m>11){m=0;y++}}
+  const pinnedIn=k=>{let n=0;for(const d in S.logs)if(d.slice(0,7)===k&&S.logs[d][h.id])n++;return n};
+  const y=+U.pinMonth.slice(0,4), m=+U.pinMonth.slice(5,7)-1, n=dim(y,m); let p=0,bl=0;
+  let tiles='';
+  for(let d=1;d<=n;d++){
+    const date=U.pinMonth+'-'+pad(d), e=(S.logs[date]||{})[h.id], act=activeOn(h,date), rot=[-2.2,1.6,-1.2,2.2,-1.8,1.1][d%6];
+    if(e){ p++;
+      tiles+='<button type="button" class="pol" data-act="openPhoto" data-a="'+date+'" data-b="'+h.id+'" aria-label="'+esc(shortDate(date))+', pinned" style="position:relative;height:60px;padding:3px 3px 0;border:0;transform:rotate('+rot+'deg);color:var(--text)"><span class="pin" style="width:6px;height:6px;margin-left:-3px"></span><span class="'+(P.thumbs.has(pk(date,h.id))?'':'stripe')+'" style="display:block;height:36px;'+bgThumb(date,h.id)+'"></span><span class="hand" style="display:block;margin-top:2px;text-align:center;font-size:12px;line-height:1">'+d+'</span></button>';
+    } else if(date===t&&act){
+      tiles+='<button type="button" data-act="openLog" data-a="'+h.id+'" aria-label="Log today" style="height:60px;border:1.5px dashed var(--ink);border-radius:2px;background:transparent;display:flex;align-items:flex-end;justify-content:center;padding-bottom:5px;font-size:10px;font-weight:600;color:var(--ink)">'+d+'</button>';
+    } else if(date<t&&date>=firstDay()&&act){ bl++;
+      tiles+='<button type="button" data-act="openLog" data-a="'+h.id+'" data-b="'+date+'" aria-label="'+esc(shortDate(date))+', blank. Add a late photo" style="height:60px;border:1.5px dashed var(--line);border-radius:2px;background:transparent;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font-size:10px;color:var(--text2)">'+d+'</button>';
+    } else {
+      tiles+='<div style="height:60px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font-size:10px;color:var(--ring)">'+d+'</div>';
+    }
+  }
+  let s='<div class="scr"><div style="padding:14px 20px 0">'+topbar('Pinboard · since '+MON[+months[0].slice(5,7)-1])+'<h1 class="h1" style="margin-top:2px;font-size:36px">'+esc(h.name)+'</h1></div><div style="padding:14px 20px 0">';
+  s+='<div style="display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px">';
+  months.forEach(k=>{const on=k===U.pinMonth;s+='<button type="button" data-act="pinMonth" data-a="'+k+'" aria-pressed="'+on+'" aria-label="'+MON[+k.slice(5,7)-1]+', '+pinnedIn(k)+' photos pinned" style="flex:0 0 76px;min-height:52px;padding:6px 8px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;border-radius:10px;background:'+(on?'var(--ink)':'var(--card)')+';color:'+(on?'var(--card)':'var(--text)')+';border:1.5px solid '+(on?'var(--ink)':'var(--line)')+'"><span style="font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase">'+MON[+k.slice(5,7)-1].slice(0,3)+(k.slice(0,4)!==todayS().slice(0,4)?' '+k.slice(2,4):'')+'</span><span class="hand" style="font-size:20px;line-height:1;color:inherit">'+pinnedIn(k)+'</span></button>'});
+  s+='</div><div style="margin-top:6px;display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:13px;font-weight:600">'+MON[m]+' '+y+'</span><span style="font-size:11px;color:var(--text2)">'+p+' pinned'+(U.pinMonth===b.to?' so far':' · '+bl+' blank')+'</span></div>';
+  s+='<div class="card" style="margin-top:10px;padding:14px 10px 10px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px 8px">'+tiles+'</div><p class="hand" style="margin-top:10px;font-size:18px;color:var(--text2)">a blank page is just a blank page.</p></div></div>';
+  return s+tabBar('habits');
+}
+function sAdd(){
+  const f=U.form, edit=!!f.id, arch=edit&&isArchived(S.habits.find(h=>h.id===f.id));
+  let s='<div class="scr col" style="padding:14px 20px 28px">'+topbar(edit?'Edit habit':'New habit');
+  s+='<div style="margin-top:6px;display:flex;align-items:center;gap:18px"><div class="pol" style="width:104px;flex:none;padding:6px 6px 8px;transform:rotate(-2deg);box-shadow:0 1px 0 rgba(29,29,36,.12),0 6px 12px rgba(29,29,36,.18)"><div class="stripe" style="height:84px"></div><div id="prevname" class="hand" style="margin-top:5px;font-size:15px;line-height:1.1;min-height:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)">'+esc(f.name||'name your habit')+'</div></div><p style="font-size:12px;line-height:1.55;color:var(--text2)">This is how its pins will look on the board. One photo a day.</p></div>';
+  s+='<label for="hname" class="eyebrow" style="margin-top:18px">Name</label><input id="hname" class="field" type="text" maxlength="40" value="'+esc(f.name)+'" placeholder="e.g. Morning pages" data-input="fName" style="margin-top:2px">';
+  s+='<div id="formerr" role="alert" style="min-height:16px;font-size:11px;color:var(--red)">'+esc(U.formErr)+'</div>';
+  s+='<label for="why" class="eyebrow" style="margin-top:8px">Why this one? (optional)</label><textarea id="why" class="area" rows="3" maxlength="120" placeholder="a line to read back to yourself" data-input="fWhy" style="margin-top:4px">'+esc(f.why)+'</textarea>';
+  s+='<div class="card" style="margin-top:16px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-color:var(--ink)"><div><label for="time" style="display:block;font-size:13px;font-weight:600">Daily reminder time</label><div style="margin-top:3px;font-size:11px;line-height:1.4;color:var(--text2)">Shown as “by …” on Today.</div></div><input id="time" type="time" value="'+esc(f.time)+'" data-input="fTime" style="min-height:44px;padding:0 10px;background:var(--chip);border:0;border-radius:8px;font-size:15px;font-weight:600;color:var(--deep)"></div>';
+  s+='<div class="card" style="margin-top:10px;padding:10px 14px;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px"><label for="optional" style="font-size:12px;line-height:1.45">Photo optional<span style="display:block;font-size:11px;color:var(--text2)">for habits about not doing something</span></label><input id="optional" class="toggle" type="checkbox" data-change="fOpt"'+(f.optional?' checked':'')+'></div>';
+  s+='<div class="sp"></div>';
+  if(edit)s+=arch?'<button type="button" class="link" data-act="restoreHabit" data-a="'+f.id+'" style="align-self:center">Restore this habit</button>':'<button type="button" class="link" data-act="archiveHabit" style="align-self:center">Archive this habit (keeps every photo)</button>';
+  s+='<button type="button" class="btn" data-act="saveHabit" style="margin-top:6px">'+(edit?'Save changes':'Save habit')+'</button></div>';
+  return s;
+}
+
+/* ---- Me ---- */
+function stats(){let days=0,pins=0,samples=0;for(const d in S.logs){const L=S.logs[d],k=Object.keys(L);if(k.length)days++;k.forEach(h=>{if(L[h].photo)pins++;if(L[h].sample)samples++})}return {days,pins,samples}}
+function sMe(){
+  const st=stats();
+  let s='<div class="scr"><div class="pad"><h1 class="h1">Me</h1>';
+  s+='<div class="card" style="margin-top:14px;padding:14px 16px"><label for="mnote" class="eyebrow">This month\'s note</label><input id="mnote" type="text" maxlength="60" value="'+esc(S.settings.note)+'" data-input="note" style="display:block;width:100%;margin-top:4px;min-height:44px;padding:0;background:transparent;border:0;border-bottom:1.5px solid var(--line);font-family:var(--hand);font-size:22px;color:var(--ink)"></div>';
+  s+='<div class="eyebrow" style="margin-top:16px">Logging</div><div class="card" style="margin-top:6px;padding:12px 16px"><div style="font-size:13px;font-weight:500">Log a missed day</div><div style="margin-top:4px;font-size:11px;line-height:1.5;color:var(--text2)">Past days only. A late photo still inks in that day\'s page. Future days stay locked.</div><button type="button" class="link" data-act="toMonth" style="margin-top:4px;padding:0">Pick a day in the Gallery ›</button></div>';
+  s+='<div class="eyebrow" style="margin-top:16px">Reminders</div><div class="card" style="margin-top:6px;padding:12px 16px"><div style="font-size:11px;line-height:1.55;color:var(--text2)">A web page can\'t ring while it is closed, so Inkly can\'t push a reminder by itself. Habit times show up as “by …” on Today. For a real nudge, set a phone alarm or a Reminders item at the same time.</div></div>';
+  s+='<div class="eyebrow" style="margin-top:16px">Keep a copy</div>';
+  s+='<div style="margin-top:6px;font-size:11px;line-height:1.55;color:var(--text2)">'+(!persistOK?'Storage is blocked here, so nothing will survive closing this page.':!P.db?'This browser won’t keep photos, so they vanish when you close the page. Habits and notes are saved.':'Saved on this device: '+st.days+' days, '+st.pins+' photos.'+(S.settings.lastBackup?' Last backup: '+shortDate(S.settings.lastBackup)+'.':' No backup yet.'))+'</div>';
+  s+='<button type="button" class="btn2" data-act="backup" style="margin-top:8px">'+ico(IC.dl,18)+'<span>Download a backup</span></button>';
+  s+='<div class="btn2" style="margin-top:8px;border-color:var(--line);color:var(--text)">'+ico(IC.img,18)+'<span>Restore from a backup</span><input class="file" type="file" accept=".json,application/json" aria-label="Restore from a backup file" data-change="restoreFile"></div>';
+  if(U.restoreErr)s+='<div role="alert" style="margin-top:6px;font-size:11px;color:var(--red)">'+esc(U.restoreErr)+'</div>';
+  if(U.pending){
+    s+='<div class="card" style="margin-top:10px;padding:14px 16px;border-color:var(--red)"><div style="font-size:13px;font-weight:600">Replace what is on this device?</div><div style="margin-top:4px;font-size:11px;line-height:1.5;color:var(--text2)">The backup holds '+U.pending.days+' days and '+U.pending.pins+' photos. Everything currently here will be replaced.</div><div style="margin-top:12px;display:flex;gap:10px"><button type="button" data-act="cancelRestore" style="flex:1;min-height:48px;background:transparent;border:1.5px solid var(--line);border-radius:12px;font-size:12px;font-weight:600">Cancel</button><button type="button" data-act="doRestore" style="flex:1;min-height:48px;border:0;border-radius:12px;background:var(--red);color:var(--mat);font-size:12px;font-weight:600">Replace</button></div></div>';
+  }
+  s+='<div class="eyebrow" style="margin-top:16px">Sample pages</div><div class="card" style="margin-top:6px;padding:12px 16px"><div style="font-size:11px;line-height:1.55;color:var(--text2)">Fill the gallery with made-up history (Sep – yesterday, no photos) to see weeks, months, the year and the recap. It never touches your real photos.</div><button type="button" class="link" data-act="'+(S.settings.sample?'clearSample':'loadSample')+'" style="margin-top:4px;padding:0">'+(S.settings.sample?'Remove the sample pages':'Load sample pages')+'</button></div>';
+  s+='<div class="dash" style="margin-top:16px;padding:12px 16px"><div style="font-size:13px;font-weight:500">Private</div><div style="margin-top:4px;font-size:11px;line-height:1.5;color:var(--text2)">There is no sharing, feed or follow. Photos stay in this browser on this device. Clearing site data or switching phones loses them unless you keep a backup.</div></div>';
+  if(U.confirmErase){
+    s+='<div class="card" style="margin-top:10px;padding:14px 16px;border-color:var(--red)"><div style="font-size:13px;font-weight:600">Erase everything?</div><div style="margin-top:4px;font-size:11px;line-height:1.5;color:var(--text2)">All habits, notes and photos on this device are removed. This can\'t be undone.</div><div style="margin-top:12px;display:flex;gap:10px"><button type="button" data-act="cancelErase" style="flex:1;min-height:48px;background:transparent;border:1.5px solid var(--line);border-radius:12px;font-size:12px;font-weight:600">Keep</button><button type="button" data-act="doErase" style="flex:1;min-height:48px;border:0;border-radius:12px;background:var(--red);color:var(--mat);font-size:12px;font-weight:600">Erase</button></div></div>';
+  } else s+='<button type="button" class="link red" data-act="askErase" style="margin-top:6px">Erase everything on this device</button>';
+  s+='<button type="button" class="link" data-act="showWelcome" style="display:block;margin-top:0">Show the welcome page again</button></div></div>';
+  return s+tabBar('me');
+}
+
+/* ===================== render ===================== */
+function html(){
+  switch(U.screen){
+    case 'welcome':return sWelcome(); case 'home':return sHome(); case 'log':return sLog(); case 'photo':return sPhoto();
+    case 'logged':return sLogged(); case 'complete':return sComplete(); case 'day':return sDay(); case 'gallery':return sGallery();
+    case 'habits':return sHabits(); case 'pin':return sPin(); case 'add':return sAdd(); case 'me':return sMe();
+  } return sHome();
+}
+function render(top){
+  const old=app.querySelector('.scr'), y=old&&!top?old.scrollTop:0;
+  if(!S.settings.welcomed&&U.screen==='home')U.screen='welcome';
+  app.innerHTML=html();
+  const n=app.querySelector('.scr'); if(n)n.scrollTop=y;
+  if(U.screen==='photo'||U.screen==='logged'){ const k=pk(U.date,U.hid); if(!P.full.has(k)&&P.thumbs.has(k)){const sc=U.screen;getFull(k).then(v=>{if(v&&U.screen===sc&&pk(U.date,U.hid)===k)render()})} }
+}
+
+/* ===================== actions ===================== */
+const todayLog=(date,hid,entry)=>{ if(!S.logs[date])S.logs[date]={}; S.logs[date][hid]=entry; save() };
+function openLog(hid,date){ push(); Object.assign(U,{screen:'log',hid,date:date||todayS(),draft:null,draftNote:'',retaking:false,err:'',busy:false}); render(true) }
+async function applyFile(file){
+  U.busy=true; U.err=''; render();
+  try{ const v=await processFile(file); U.draft=v; U.busy=false; render() }
+  catch(e){ U.busy=false; U.err='That file could not be read as a photo. Try a JPEG or PNG.'; render() }
+}
+const A={
+  start(){S.settings.welcomed=true;save();go('home')},
+  tab(el){const id=el.dataset.a; if(id==='gallery'){U.weekOff=0;U.gm=null;U.year=null;U.recap=false} U.confirmErase=false;U.pending=null;go(id)},
+  openLog(el){openLog(el.dataset.a,el.dataset.b)},
+  openPhoto(el){push();Object.assign(U,{screen:'photo',date:el.dataset.a,hid:el.dataset.b,confirmDel:false,replaced:null,err:''});render(true)},
+  openDay(el){ const d=el.dataset.a; if(d===todayS()){go('home');return} push();Object.assign(U,{screen:'day',date:d});render(true) },
+  complete(){go('complete')},
+  endDay(){U.weekOff=0;U.gview='week';go('gallery')},
+  back(){back()},
+  async doLog(){
+    const h=curHabit(), old=(S.logs[U.date]||{})[h.id];
+    if(!U.draft){
+      if(U.retaking){back();return}
+      U.err='Choose a photo first.'; const e=document.getElementById('logerr'); if(e)e.textContent=U.err; return;
+    }
+    try{ await putPhoto(pk(U.date,h.id),U.draft) }
+    catch(e){ U.err='This device wouldn’t store the photo (storage may be full or blocked).'; const el=document.getElementById('logerr'); if(el)el.textContent=U.err; return }
+    P.count=P.thumbs.size;
+    todayLog(U.date,h.id,{note:U.draftNote.trim(),ts:old&&old.ts?old.ts:Date.now(),photo:true});
+    if(U.retaking){ U.replaced='camera'; U.draft=null; back(); return }
+    U.draft=null; U.screen='logged'; render(true);
+  },
+  noPhoto(){ const h=curHabit(); todayLog(U.date,h.id,{note:U.draftNote.trim(),ts:Date.now(),photo:false}); U.draft=null; U.screen='logged'; render(true) },
+  loggedNext(){ const info=dayInfo(U.date); if(U.date===todayS())go(info.complete?'complete':'home'); else go('day',{date:U.date},false) },
+  retakeFromLogged(){ const e=(S.logs[U.date]||{})[U.hid]||{}; push(); Object.assign(U,{screen:'log',draft:null,draftNote:e.note||'',retaking:true,err:''}); render(true) },
+  retake(){ const e=(S.logs[U.date]||{})[U.hid]||{}; push(); Object.assign(U,{screen:'log',draft:null,draftNote:e.note||'',retaking:true,err:''}); render(true) },
+  askDel(){U.confirmDel=true;render()}, cancelDel(){U.confirmDel=false;render()},
+  async doDelete(){ const k=pk(U.date,U.hid); await delPhoto(k); P.count=P.thumbs.size; if(S.logs[U.date]){delete S.logs[U.date][U.hid]; if(!Object.keys(S.logs[U.date]).length)delete S.logs[U.date]} save(); U.confirmDel=false; back() },
+  gview(el){U.gview=el.dataset.a;U.recap=false;render(true)},
+  weekPrev(){const t=todayS();const min=-Math.max(0,Math.ceil((dayDiff(t,firstDay())-monIdx(t))/7));U.weekOff=Math.max(min,U.weekOff-1);render()},
+  weekNext(){U.weekOff=Math.min(0,U.weekOff+1);render()},
+  monthPrev(){const b=monthBounds();const y=+U.gm.slice(0,4),m=+U.gm.slice(5,7)-2;const k=m<0?(y-1)+'-12':y+'-'+pad(m+1);if(k>=b.from)U.gm=k;render()},
+  monthNext(){const b=monthBounds();const y=+U.gm.slice(0,4),m=+U.gm.slice(5,7);const k=m>11?(y+1)+'-01':y+'-'+pad(m+1);if(k<=b.max)U.gm=k;render()},
+  yearPrev(){if(U.year>+monthBounds().from.slice(0,4))U.year--;render()}, yearNext(){if(U.year<+monthBounds().max.slice(0,4))U.year++;render()},
+  pickMonth(el){U.gview='month';U.gm=el.dataset.a;render(true)},
+  toMonth(){U.gview='month';U.gm=null;go('gallery')},
+  openRecap(el){U.recap=true;U.recapMonth=el.dataset.a;U.recapIdx=0;render()},
+  closeRecap(){U.recap=false;render()}, finishRecap(){U.recap=false;go('home')},
+  recapPrev(){U.recapIdx=Math.max(0,U.recapIdx-1);render()}, recapNext(){U.recapIdx=Math.min((U._recapN||5)-1,U.recapIdx+1);render()},
+  openPin(el){push();Object.assign(U,{screen:'pin',pinHid:el.dataset.a,pinMonth:null});render(true)},
+  pinMonth(el){U.pinMonth=el.dataset.a;render()},
+  addHabit(){U.form={id:null,name:'',why:'',time:'20:30',optional:false};U.formErr='';push();U.screen='add';render(true)},
+  editHabit(el){const h=S.habits.find(x=>x.id===el.dataset.a);U.form={id:h.id,name:h.name,why:h.why||'',time:h.time||'',optional:!!h.optional};U.formErr='';push();U.screen='add';render(true)},
+  saveHabit(){
+    const f=U.form, name=f.name.trim();
+    if(!name){U.formErr='Give it a name first.';document.getElementById('formerr').textContent=U.formErr;document.getElementById('hname').focus();return}
+    if(S.habits.some(h=>h.id!==f.id&&!isArchived(h)&&h.name.toLowerCase()===name.toLowerCase())){U.formErr='You already have a habit with that name.';document.getElementById('formerr').textContent=U.formErr;return}
+    if(f.id){const h=S.habits.find(x=>x.id===f.id);Object.assign(h,{name,why:f.why.trim(),time:f.time,optional:f.optional})}
+    else S.habits.push({id:uid(),name,why:f.why.trim(),time:f.time,optional:f.optional,periods:[[todayS(),null]]});
+    save(); U.form=null; back();
+  },
+  archiveHabit(){const h=S.habits.find(x=>x.id===U.form.id);const p=h.periods[h.periods.length-1];if(p&&!p[1])p[1]=todayS();save();toast(h.name+' archived. Every photo is kept.');U.form=null;back()},
+  restoreHabit(el){const h=S.habits.find(x=>x.id===el.dataset.a);if(isArchived(h)){h.periods.push([todayS(),null]);save();toast(h.name+' is back.')}if(U.screen==='add'){U.form=null;back()}else render()},
+  askErase(){U.confirmErase=true;render()}, cancelErase(){U.confirmErase=false;render()},
+  async doErase(){await clearPhotos();S=fresh();S.settings.welcomed=true;save();P.count=0;U.confirmErase=false;toast('Everything was erased.');go('me')},
+  showWelcome(){S.settings.welcomed=false;save();go('welcome')},
+  loadSample(){
+    const NOV=[6,5,6,4,6,6,3,6,6,5,2,6,6,6,4,6,1,0,6,5,6,6,6,3,6,4,6,6,5,6], t=todayS(), hs=S.habits.filter(h=>h.periods.some(p=>!p[0]));
+    if(!hs.length){toast('No original habits to fill. Restore or add some first.');return}
+    for(let d='2026-09-01';d<t;d=addDays(d,1)){
+      if(S.logs[d]&&Object.keys(S.logs[d]).length)continue;
+      const dt=parse(d), m=dt.getMonth(), day=dt.getDate(); let n;
+      if(m===10)n=NOV[day-1]; else {const v=(day*7+m*13)%10; n=v<6?6:v<9?1+((day*3+m)%5):0}
+      const key=day+m*31, L={}; const total=hs.length; const k=Math.round(n/6*total);
+      for(let i=0;i<k;i++){L[hs[(i+key)%total].id]={note:'',ts:parse(d).getTime()+43200000,photo:false,sample:true}}
+      if(Object.keys(L).length)S.logs[d]=L;
+    }
+    S.settings.sample=true; save(); toast('Sample pages added (no photos).'); render();
+  },
+  clearSample(){ for(const d in S.logs){const L=S.logs[d];for(const h in L)if(L[h].sample)delete L[h];if(!Object.keys(L).length)delete S.logs[d]} S.settings.sample=false; save(); toast('Sample pages removed.'); render() },
+  async backup(){
+    toast('Preparing your backup…');
+    const photos=await allPhotos(), payload=JSON.stringify({app:'inkly',v:1,exported:new Date().toISOString(),data:S,photos});
+    const name='inkly-backup-'+todayS()+'.json'; let ok=false;
+    try{ const dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null;
+      if(dl){ try{await dl.save({filename:name,data:new Blob([payload],{type:'application/json'})});ok=true}catch(e1){ try{await dl.save({filename:name,data:payload});ok=true}catch(e2){} } }
+    }catch(e){}
+    if(!ok&&window.self===window.top){ try{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([payload],{type:'application/json'})); a.download=name; document.body.appendChild(a); a.click(); a.remove(); ok=true }catch(e){} }
+    if(ok){S.settings.lastBackup=todayS();save()}
+    toast(ok?'Backup saved: '+name:'This page can’t save files here. Open the Inkly file directly on your phone or computer to download a backup.');
+  },
+  cancelRestore(){U.pending=null;render()},
+  async doRestore(){
+    const p=U.pending; if(!p)return;
+    await clearPhotos(); S=p.data; for(const k in p.photos){await putPhoto(k,p.photos[k])}
+    S.settings.welcomed=true; save(); P.count=P.thumbs.size; U.pending=null; toast('Backup restored.'); go('me');
+  }
+};
+const CH={
+  async pickLog(el){const f=el.files&&el.files[0];el.value='';if(f)applyFile(f)},
+  async pickReplace(el){
+    const f=el.files&&el.files[0]; el.value=''; if(!f)return;
+    try{ const v=await processFile(f), h=curHabit(), old=(S.logs[U.date]||{})[h.id]||{};
+      await putPhoto(pk(U.date,h.id),v); todayLog(U.date,h.id,{note:old.note||'',ts:old.ts||Date.now(),photo:true}); U.replaced='library'; render();
+    }catch(e){toast('That file could not be read as a photo.')}
+  },
+  fOpt(el){U.form.optional=el.checked},
+  async restoreFile(el){
+    const f=el.files&&el.files[0]; el.value=''; U.restoreErr=''; if(!f)return;
+    try{
+      const o=JSON.parse(await f.text());
+      if(!o||o.app!=='inkly'||!o.data||!Array.isArray(o.data.habits)||typeof o.data.logs!=='object'||!o.data.settings)throw new Error('shape');
+      const ok=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/, photos={}; let pins=0;
+      for(const k in (o.photos||{})){const v=o.photos[k]; if(v&&ok.test(v.full)&&ok.test(v.thumb)&&/^\d{4}-\d{2}-\d{2}\|[\w-]+$/.test(k)){photos[k]={full:v.full,thumb:v.thumb};pins++}}
+      const data={v:1,settings:Object.assign(fresh().settings,o.data.settings),habits:o.data.habits.map(h=>({id:String(h.id),name:String(h.name||'').slice(0,40),why:String(h.why||'').slice(0,120),time:/^\d{2}:\d{2}$/.test(h.time||'')?h.time:'',optional:!!h.optional,periods:Array.isArray(h.periods)&&h.periods.length?h.periods.map(p=>[p[0]||null,p[1]||null]):[[null,null]]})),logs:{}};
+      for(const d in o.data.logs){ if(!/^\d{4}-\d{2}-\d{2}$/.test(d))continue; const L={}; for(const h in o.data.logs[d]){const e=o.data.logs[d][h]; L[h]={note:String(e.note||'').slice(0,80),ts:+e.ts||0,photo:!!e.photo,sample:!!e.sample}} if(Object.keys(L).length)data.logs[d]=L }
+      U.pending={data,photos,days:Object.keys(data.logs).length,pins}; render();
+    }catch(e){U.restoreErr='That file isn’t an Inkly backup.';render()}
+  }
+};
+const IN={
+  draftNote(el){U.draftNote=el.value;const c=document.getElementById('cnt');if(c)c.textContent=el.value.length+' / 80'},
+  fName(el){U.form.name=el.value;U.formErr='';const p=document.getElementById('prevname');if(p)p.textContent=el.value||'name your habit';const e=document.getElementById('formerr');if(e)e.textContent=''},
+  fWhy(el){U.form.why=el.value}, fTime(el){U.form.time=el.value},
+  note(el){S.settings.note=el.value;save()}
+};
+app.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el&&!el.disabled&&A[el.dataset.act]){A[el.dataset.act](el,e)}});
+app.addEventListener('change',e=>{const el=e.target.closest('[data-change]');if(el&&CH[el.dataset.change])CH[el.dataset.change](el)});
+app.addEventListener('input',e=>{const el=e.target.closest('[data-input]');if(el&&IN[el.dataset.input])IN[el.dataset.input](el)});
+let sx=null;
+app.addEventListener('pointerdown',e=>{if(e.target.closest('[data-swipe]'))sx=e.clientX});
+app.addEventListener('pointerup',e=>{if(sx===null)return;const dx=e.clientX-sx;sx=null;if(dx<-40)A.recapNext();else if(dx>40)A.recapPrev()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&['home','gallery','day','complete'].includes(U.screen)&&!document.activeElement.closest('input,textarea'))render()});
+
+/* ===================== boot ===================== */
+load();
+const hot=self.claude&&self.claude.hot;
+const SNAPK=['screen','date','hid','draftNote','form','gview','gm','weekOff','year','pinHid','pinMonth','recap','recapIdx','recapMonth','retaking'];
+if(hot&&hot.snapshot)hot.snapshot(()=>SNAPK.reduce((o,k)=>(o[k]=U[k]===undefined?null:U[k],o),{}));
+async function start(d){
+  P.db=await idbOpen();
+  try{await loadThumbs()}catch(e){}
+  // storage self-test: tell the truth if neither store works
+  try{localStorage.setItem('inkly.t','1');localStorage.removeItem('inkly.t')}catch(e){persistOK=false}
+  save();
+  if(d&&d.screen&&S.settings.welcomed){ for(const k of SNAPK){ if(d[k]!==undefined&&d[k]!==null)U[k]=d[k] } if(U.screen==='log'&&!U.hid)U.screen='home' }
+  render(true);
+}
+if(hot&&hot.ready)hot.ready(start); else start((hot&&hot.data)||{});
+window.__inkly={S:()=>S,U,A,P,todayS};
+})();
+</script>
+</body>
+</html>
